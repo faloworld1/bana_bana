@@ -1,4 +1,4 @@
-import { RoleCardConfig } from "./types";
+import type { RoleCardConfig } from "./types";
 
 export const APP_NAME = "Bana-Bana";
 export const APP_TAGLINE_WOLOF = "Jëkkal ci suuf, jaay ci nettali";

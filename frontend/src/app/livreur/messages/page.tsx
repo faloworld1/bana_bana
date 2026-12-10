@@ -7,10 +7,12 @@ import ChatWindow from "@/components/messaging/ChatWindow";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { User } from "@/lib/types";
-import { FR } from "@/lib/i18n";
+import { getAppMessages } from "@/lib/i18n";
+import { useLocale } from "@/contexts/LocaleContext";
 
 export default function LivreurMessagesPage() {
   const { profile } = useAuth();
+  const { locale } = useLocale();
   const [contacts, setContacts] = useState<User[]>([]);
   const [selected, setSelected] = useState<User | null>(null);
 
@@ -39,17 +41,22 @@ export default function LivreurMessagesPage() {
   return (
     <RequireAuth role="livreur">
       <div className="min-h-screen bg-gray-50 pb-20">
-        <RoleHeader title={FR.messages} />
+        <RoleHeader title={getAppMessages(locale).navMessages} />
         <main className="max-w-lg mx-auto">
           {selected ? (
             <div>
-              <button onClick={() => setSelected(null)} className="px-4 py-2 text-bana-green text-sm">
-                ← Retour
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                className="m-2 min-h-12 rounded-xl bg-white px-4 text-lg font-semibold text-bana-green shadow-sm"
+              >
+                <span aria-hidden="true">← </span>
+                {getAppMessages(locale).back}
               </button>
               <ChatWindow otherUser={selected} />
             </div>
           ) : contacts.length === 0 ? (
-            <p className="text-center py-12 text-gray-500">Aucun message</p>
+            <p className="py-12 text-center text-lg text-gray-700">{getAppMessages(locale).noMessages}</p>
           ) : (
             <div className="divide-y bg-white">
               {contacts.map((c) => (

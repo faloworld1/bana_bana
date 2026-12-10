@@ -100,7 +100,11 @@ crée aucune donnée réelle. Pour revenir au mode connecté normal, utilisez
    - `supabase/realtime.sql`
 
    Pour une base déjà créée avec les anciens scripts, exécutez plutôt la migration
-   `supabase/migrations/20261107190000_secure_marketplace_writes.sql` seule.
+   `supabase/migrations/20261107190000_secure_marketplace_writes.sql`.
+
+   Dans les deux cas, exécutez ensuite, dans l'ordre, les migrations suivantes de
+   `supabase/migrations/` (`20261107191000`, `20261210120000`, `20261210150000`) :
+   la dernière crée le véhicule du livreur, sans lequel l'écran livreur ne fonctionne pas.
 
 3. Dans **Authentication > Providers**, activez Email
 

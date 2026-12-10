@@ -7,22 +7,59 @@ import {
   NUMBER_WORDS,
   productClipId,
   splitTemplate,
+  textFingerprint,
   UNIT_WORDS,
+  withoutEmoji,
   wolofNumberClips,
   wolofPriceClips,
 } from "@/lib/spokenCore";
 
-/** Clés de i18n.ts dont la valeur est un texte simple. */
-export type TextMessageKey = {
-  [K in keyof AppMessages]: AppMessages[K] extends string ? K : never;
-}[keyof AppMessages];
+/**
+ * Textes de i18n.ts qui sont dits à voix haute. Seuls ceux-là ont des clips à enregistrer :
+ * ajouter une clé ici l'ajoute à l'outil /voix-wolof.
+ */
+export const SPOKEN_KEYS = [
+  "assistantSellWhat",
+  "assistantPublish",
+  "assistantPublishPartial",
+  "assistantStock",
+  "assistantAcceptOrder",
+  "assistantRefuseOrder",
+  "assistantOrders",
+  "assistantMoney",
+  "assistantHelp",
+  "assistantNotUnderstood",
+  "spokenName",
+  "spokenQuantity",
+  "spokenPrice",
+  "photoQuestion",
+  "driverActionFailed",
+  "driverMissionTaken",
+  "driverCodeInvalid",
+  "driverCodeBlocked",
+  "driverDelivered",
+  "vehicleMissing",
+  "vehicleTooSmall",
+  "driverAskAccept",
+  "driverChooseMission",
+  "driverAskPickedUp",
+  "driverAskCode",
+  "driverCodeHeard",
+  "driverNoCurrent",
+  "driverHelp",
+  "driverAccepted",
+  "driverOnTheWay",
+  "driverLoadFailed",
+] as const satisfies readonly (keyof AppMessages)[];
+
+export type SpokenKey = (typeof SPOKEN_KEYS)[number];
 
 /** Valeur insérée dans un texte, avec ce qu'il faut pour la dire. */
 export type SpokenValue =
   | number
   | { price: number }
   | { product: string; label: string }
-  | { labels: TextMessageKey[] }
+  | { labels: SpokenKey[] }
   /** Texte libre (par exemple un nom de produit inconnu) : aucun clip possible. */
   | string;
 
@@ -30,6 +67,19 @@ export type SpokenValue =
 export interface SpokenPhrase {
   text: string;
   clips: ClipId[] | null;
+}
+
+const singular = (name: string) => name.trim().toLowerCase().replace(/(?<=\w{3})[sx]$/, "");
+
+/**
+ * Nom de produit à dire : un produit courant (« Tomates », « tamaate ») devient le produit connu,
+ * avec son clip et son libellé ; sinon texte libre (affiché, jamais dit par clips).
+ */
+export function productSpokenValue(name: string, locale: Locale, fallbackLabel?: string): SpokenValue {
+  const wanted = singular(name);
+  const known = QUICK_PRODUCTS.find((item) => singular(item.name) === wanted || singular(item.wolof) === wanted);
+  if (!known) return fallbackLabel ?? name;
+  return { product: known.name, label: locale === "wo" ? known.wolof : known.name };
 }
 
 function valueText(value: SpokenValue, locale: Locale, messages: AppMessages): string {
@@ -65,7 +115,7 @@ function templateClips(key: string, template: string, values: Record<string, Spo
 /** Phrase de i18n.ts prête à afficher et, en wolof, à dire par clips. */
 export function spokenMessage(
   locale: Locale,
-  key: TextMessageKey,
+  key: SpokenKey,
   values: Record<string, SpokenValue> = {}
 ): SpokenPhrase {
   const messages = APP_MESSAGES[locale];
@@ -91,31 +141,47 @@ export function spokenGuideStep(locale: Locale, index: number): SpokenPhrase {
 
 export interface ClipToRecord {
   id: ClipId;
-  /** Texte wolof à lire, tel qu'il est écrit dans i18n.ts. */
+  /** Texte wolof à lire (sans pictogramme). */
   text: string;
+  /** Empreinte du texte : elle change si le texte change dans i18n.ts, et l'ancien clip n'est plus joué. */
+  fingerprint: string;
   /** Phrase entière, pour que le locuteur sache dans quel contexte il lit le morceau. */
   context: string;
 }
 
-/** Tous les clips wolof à enregistrer, tirés de i18n.ts, des nombres, des unités et des produits courants. */
+function clip(id: ClipId, text: string, context: string): ClipToRecord {
+  const spoken = withoutEmoji(text);
+  return { id, text: spoken, fingerprint: textFingerprint(spoken), context: withoutEmoji(context) };
+}
+
+let catalogCache: ClipToRecord[] | null = null;
+
+/** Tous les clips wolof à enregistrer : phrases dites, guide, nombres, unités, produits courants. */
 export function wolofClipCatalog(): ClipToRecord[] {
+  if (catalogCache) return catalogCache;
   const messages = APP_MESSAGES.wo;
   const catalog: ClipToRecord[] = [];
-  for (const [key, value] of Object.entries(messages)) {
-    if (typeof value !== "string") continue;
+  for (const key of SPOKEN_KEYS) {
+    const value = messages[key];
     for (const part of splitTemplate(value)) {
-      if (part.kind === "literal") catalog.push({ id: messageClipId(key, part.index), text: part.text, context: value });
+      if (part.kind === "literal") catalog.push(clip(messageClipId(key, part.index), part.text, value));
     }
   }
   messages.guideSteps.forEach((step, index) => {
-    catalog.push({ id: messageClipId(`guideSteps.${index}.title`, 0), text: step.title, context: step.title });
-    catalog.push({ id: messageClipId(`guideSteps.${index}.description`, 0), text: step.description, context: step.description });
+    catalog.push(clip(messageClipId(`guideSteps.${index}.title`, 0), step.title, step.title));
+    catalog.push(clip(messageClipId(`guideSteps.${index}.description`, 0), step.description, step.description));
   });
   for (const [id, word] of Object.entries({ ...NUMBER_WORDS, ...UNIT_WORDS })) {
-    catalog.push({ id, text: word, context: id.startsWith("num.") ? "Nombre" : "Unité de prix" });
+    catalog.push(clip(id, word, id.startsWith("num.") ? "Nombre" : "Unité de prix"));
   }
   for (const product of QUICK_PRODUCTS) {
-    catalog.push({ id: productClipId(product.name), text: product.wolof, context: `Produit : ${product.name}` });
+    catalog.push(clip(productClipId(product.name), product.wolof, `Produit : ${product.name}`));
   }
+  catalogCache = catalog;
   return catalog;
+}
+
+/** Empreinte attendue de chaque clip, pour refuser un clip enregistré sur un ancien texte. */
+export function expectedFingerprints(): Record<ClipId, string> {
+  return Object.fromEntries(wolofClipCatalog().map((entry) => [entry.id, entry.fingerprint]));
 }
