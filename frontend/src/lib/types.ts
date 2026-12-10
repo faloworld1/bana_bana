@@ -48,6 +48,10 @@ export interface Order {
   acheteur_id: string;
   quantite: number;
   prix_total: number;
+  montant_produits?: number;
+  frais_livraison_xof?: number;
+  distance_livraison_m?: number | null;
+  paiement_statut?: "legacy" | "non_paye" | "escrowe_demo" | "libere_demo" | "rembourse_demo";
   statut: OrderStatus;
   adresse_livraison?: string | null;
   notes?: string | null;
@@ -89,12 +93,22 @@ export interface Rating {
   commentaire?: string | null;
 }
 
+export type ProductCategoryId = "legumes" | "fruits" | "cereales" | "tubercules" | "epices" | "autres";
+export type VisionQuality = "bonne" | "moyenne" | "faible";
+export type VisionRipeness = "vert" | "mur" | "trop_mur";
+export type VisionDefect = "taches" | "meurtrissures" | "moisissure" | "insectes" | "fletri" | "casse";
+
+/** Réponse de POST /api/vision/identify (ProductIdentification côté backend). */
 export interface VisionResult {
+  est_produit_agricole: boolean;
   nom: string;
-  nom_wolof?: string;
-  categorie: string;
-  confiance?: number;
-  demo?: boolean;
+  nom_wolof: string;
+  categorie: ProductCategoryId;
+  confiance: number;
+  qualite: VisionQuality | null;
+  maturite: VisionRipeness | null;
+  defauts: VisionDefect[];
+  demo: boolean;
 }
 
 export interface RoleCardConfig {

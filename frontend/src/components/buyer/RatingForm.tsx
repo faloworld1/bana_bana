@@ -17,19 +17,26 @@ export default function RatingForm({ orderId, vendeurId, onRated }: Props) {
   const [commentaire, setCommentaire] = useState("");
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
+  const [error, setError] = useState("");
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!profile) return;
     setLoading(true);
+    setError("");
     const supabase = createClient();
-    await supabase.from("ratings").insert({
+    const { error: insertError } = await supabase.from("ratings").insert({
       order_id: orderId,
       acheteur_id: profile.id,
       vendeur_id: vendeurId,
       note,
       commentaire: commentaire || null,
     });
+    if (insertError) {
+      setError(insertError.message);
+      setLoading(false);
+      return;
+    }
     setDone(true);
     setLoading(false);
     onRated?.();
@@ -39,6 +46,7 @@ export default function RatingForm({ orderId, vendeurId, onRated }: Props) {
 
   return (
     <form onSubmit={submit} className="space-y-3 mt-3 p-3 bg-gray-50 rounded-xl">
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <p className="text-sm font-medium">{FR.rate}</p>
       <div className="flex gap-1">
         {[1, 2, 3, 4, 5].map((n) => (

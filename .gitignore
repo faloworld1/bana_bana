@@ -1,10 +1,12 @@
-x# Dependencies
+# Dependencies
 node_modules/
+uploads/
 __pycache__/
 *.py[cod]
 .venv/
 venv/
 env/
+*.db
 
 # Build
 .next/
@@ -15,8 +17,8 @@ build/
 
 # Environment
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # IDE
 .idea/
@@ -42,3 +44,7 @@ npm-debug.log*
 
 # Supabase
 .supabase/
+
+# Données vocales personnelles et résultats du banc d'essai ASR
+backend/asr_dataset/
+backend/asr_results/

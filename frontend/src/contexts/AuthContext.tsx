@@ -42,7 +42,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (userId: string) => {
       const { data } = await supabase
         .from("users")
-        .select("*")
+        .select("id, role, nom, commune, avatar_url, note_moyenne, nombre_notes")
         .eq("id", userId)
         .single();
       setProfile(data as User | null);
@@ -55,6 +55,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user, fetchProfile]);
 
   useEffect(() => {
+    if (process.env.NEXT_PUBLIC_DEMO_MODE === "true") {
+      setLoading(false);
+      return;
+    }
+
     const init = async () => {
       const { data: { user: u } } = await supabase.auth.getUser();
       setUser(u);

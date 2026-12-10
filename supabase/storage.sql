@@ -23,6 +23,11 @@ CREATE POLICY "Agriculteurs peuvent uploader photos"
   WITH CHECK (
     bucket_id = 'product-photos'
     AND auth.role() = 'authenticated'
+    AND auth.uid()::text = (storage.foldername(name))[1]
+    AND EXISTS (
+      SELECT 1 FROM public.users u
+      WHERE u.id = auth.uid() AND u.role = 'agriculteur'
+    )
   );
 
 -- Mise à jour/suppression par le propriétaire
@@ -31,6 +36,10 @@ CREATE POLICY "Propriétaire peut modifier ses photos"
   USING (
     bucket_id = 'product-photos'
     AND auth.uid()::text = (storage.foldername(name))[1]
+    AND EXISTS (
+      SELECT 1 FROM public.users u
+      WHERE u.id = auth.uid() AND u.role = 'agriculteur'
+    )
   );
 
 CREATE POLICY "Propriétaire peut supprimer ses photos"
@@ -38,4 +47,8 @@ CREATE POLICY "Propriétaire peut supprimer ses photos"
   USING (
     bucket_id = 'product-photos'
     AND auth.uid()::text = (storage.foldername(name))[1]
+    AND EXISTS (
+      SELECT 1 FROM public.users u
+      WHERE u.id = auth.uid() AND u.role = 'agriculteur'
+    )
   );

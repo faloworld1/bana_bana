@@ -1,3 +1,478 @@
+import type { Locale } from "@/contexts/LocaleContext";
+
+export interface RoleMessages {
+  farmer: { title: string; subtitle: string; description: string; action: string };
+  buyer: { title: string; subtitle: string; description: string; action: string };
+  driver: { title: string; subtitle: string; description: string; action: string };
+}
+
+export interface FarmerGuideStep {
+  title: string;
+  description: string;
+}
+
+export interface AppMessages {
+  language: string;
+  chooseProfile: string;
+  homeBadge: string;
+  homeTagline: string;
+  homeSecondaryTagline: string;
+  login: string;
+  farmerTitle: string;
+  farmerProducts: string;
+  farmerAdd: string;
+  farmerOrders: string;
+  farmerMoney: string;
+  farmerMoneySoon: string;
+  farmerHelp: string;
+  guideTitle: string;
+  guideIntro: string;
+  guideSteps: FarmerGuideStep[];
+  previous: string;
+  next: string;
+  finish: string;
+  speakStep: string;
+  photoSuggestion: string;
+  yes: string;
+  no: string;
+  productName: string;
+  category: string;
+  price: string;
+  quantity: string;
+  location: string;
+  captureGps: string;
+  gpsCaptured: string;
+  gpsHint: string;
+  gpsUnavailable: string;
+  demoWallet: string;
+  walletBalance: string;
+  walletNoRealTransfer: string;
+  paymentPending: string;
+  paymentLegacy: string;
+  paymentEscrowedDemo: string;
+  paymentReleasedDemo: string;
+  simulatePayment: string;
+  selectProduct: string;
+  voiceHint: string;
+  voiceReview: string;
+  publish: string;
+  takePhoto: string;
+  photoHint: string;
+  loading: string;
+  voiceUnavailable: string;
+  voiceWolofSoon: string;
+  voiceNotHeard: string;
+  nameRequired: string;
+  confirmPhotoFirst: string;
+  publishFailed: string;
+  networkOffline: string;
+  networkSlow: string;
+  retry: string;
+  assistantDemoNotice: string;
+  assistantSellWhat: string;
+  assistantPublishPartial: string;
+  spokenName: string;
+  spokenQuantity: string;
+  spokenPrice: string;
+  priceInDerem: string;
+  priceHintTitle: string;
+  priceHintRange: string;
+  priceHintUse: string;
+  photoQuestion: string;
+  qualityLabel: string;
+  quality_bonne: string;
+  quality_moyenne: string;
+  quality_faible: string;
+  maturite_vert: string;
+  maturite_mur: string;
+  maturite_trop_mur: string;
+  defaut_taches: string;
+  defaut_meurtrissures: string;
+  defaut_moisissure: string;
+  defaut_insectes: string;
+  defaut_fletri: string;
+  defaut_casse: string;
+  stopListening: string;
+  microphoneUnavailable: string;
+  assistantTitle: string;
+  assistantHint: string;
+  assistantListening: string;
+  assistantThinking: string;
+  assistantNotUnderstood: string;
+  assistantYouSaid: string;
+  assistantPublish: string;
+  assistantMissing: string;
+  assistantStock: string;
+  assistantOrders: string;
+  assistantAcceptOrder: string;
+  assistantRefuseOrder: string;
+  assistantMoney: string;
+  assistantHelp: string;
+  aiDemoNotice: string;
+  photoNotRecognized: string;
+  aiSessionExpired: string;
+  aiRateLimited: string;
+  aiUnavailable: string;
+  noPendingOrders: string;
+  confirmOrder: string;
+  refuseOrder: string;
+  refuseOrderQuestion: string;
+  orderActionFailed: string;
+  simulatedPaymentNotice: string;
+  paymentRefundedDemo: string;
+  changeStock: string;
+  stockSaveFailed: string;
+  farmerShortcuts: string;
+  decrease: string;
+  increase: string;
+  available: string;
+  soldOut: string;
+  navHome: string;
+  navAdd: string;
+  navMessages: string;
+  navCatalog: string;
+  navOrders: string;
+  navMissions: string;
+  navHistory: string;
+  signOut: string;
+  readScreen: string;
+  audioUnavailable: string;
+  emptyProducts: string;
+}
+
+export const APP_MESSAGES: Record<Locale, AppMessages> = {
+  fr: {
+    language: "Langue",
+    chooseProfile: "Choisissez votre profil",
+    homeBadge: "Plateforme agricole · PWA",
+    homeTagline: "De la terre à votre table",
+    homeSecondaryTagline: "Jëkkal ci suuf, jaay ci nettali",
+    login: "Connexion / Inscription",
+    farmerTitle: "Mon espace agricole",
+    farmerProducts: "Mes produits",
+    farmerAdd: "Ajouter",
+    farmerOrders: "Commandes",
+    farmerMoney: "Mon argent",
+    farmerMoneySoon: "Paiements bientôt",
+    farmerHelp: "Aide et tutoriel",
+    guideTitle: "Bien démarrer",
+    guideIntro: "Quatre étapes simples pour vendre vos récoltes.",
+    guideSteps: [
+      { title: "1. Choisissez un produit", description: "Touchez Ajouter, puis choisissez un produit dans la grille ou prenez une photo." },
+      { title: "2. Vérifiez les informations", description: "Dites le nom, la quantité en kilos et le prix en francs CFA. Relisez les champs avant de continuer." },
+      { title: "3. Publiez votre annonce", description: "Enregistrez le GPS de l’exploitation, vérifiez la commune puis touchez Publier. La position aide à calculer la livraison." },
+      { title: "4. Gérez les commandes", description: "Ouvrez Commandes pour voir les demandes et les confirmer." },
+    ],
+    previous: "Précédent",
+    next: "Suivant",
+    finish: "Terminer",
+    speakStep: "Écouter cette étape",
+    photoSuggestion: "Le produit reconnu est-il correct ?",
+    yes: "Oui",
+    no: "Non",
+    productName: "Nom du produit",
+    category: "Catégorie",
+    price: "Prix (CFA/kg)",
+    quantity: "Quantité (kg)",
+    location: "Commune",
+    captureGps: "Enregistrer la position GPS",
+    gpsCaptured: "Position GPS enregistrée",
+    gpsHint: "La position sert à calculer la livraison. Aucune adresse texte n’est envoyée à Google.",
+    gpsUnavailable: "Position GPS indisponible. Autorisez la localisation et réessayez.",
+    demoWallet: "Portefeuille (simulation)",
+    walletBalance: "Solde disponible",
+    walletNoRealTransfer: "Solde de démonstration — aucun transfert d’argent réel.",
+    paymentPending: "Paiement en attente",
+    paymentLegacy: "Commande antérieure au portefeuille de démonstration",
+    paymentEscrowedDemo: "Paiement simulé placé en séquestre",
+    paymentReleasedDemo: "Solde simulé crédité après le code OTP",
+    simulatePayment: "Simuler le paiement",
+    selectProduct: "Choisissez un produit",
+    voiceHint: "Dites le nom, la quantité et le prix, par exemple : « tomates, 200 kilos, 800 francs ».",
+    voiceReview: "Vérifiez les informations reconnues avant de publier.",
+    publish: "Publier",
+    takePhoto: "Prendre une photo",
+    photoHint: "La photo peut identifier le produit",
+    loading: "Chargement…",
+    voiceUnavailable: "Reconnaissance vocale indisponible sur cet appareil.",
+    voiceWolofSoon: "La voix en wolof arrive bientôt. Utilisez la photo ou les images de produits.",
+    voiceNotHeard: "Je n’ai pas bien entendu. Parlez plus près du téléphone et réessayez.",
+    nameRequired: "Choisissez ou dites le produit à vendre.",
+    confirmPhotoFirst: "Dites d’abord si le produit reconnu sur la photo est le bon.",
+    publishFailed: "La publication n’a pas marché. Vérifiez la connexion et réessayez.",
+    networkOffline: "Pas de connexion internet. Réessayez quand le réseau revient.",
+    networkSlow: "Le réseau est très lent. Réessayez dans un moment.",
+    retry: "Réessayer",
+    assistantDemoNotice: "Mode démonstration : l’assistant comprend seulement quelques mots.",
+    assistantSellWhat: "Que voulez-vous vendre ? Dites le produit, la quantité et le prix.",
+    assistantPublishPartial: "Vendre {nom} ? Il manque {champs}.",
+    spokenName: "le produit",
+    spokenQuantity: "la quantité",
+    spokenPrice: "le prix",
+    priceInDerem: "soit {derem} dërëm",
+    priceHintTitle: "Prix sur Bana-Bana (90 derniers jours)",
+    priceHintRange: "Entre {bas} et {haut} le kilo. Le plus souvent : {mediane}.",
+    priceHintUse: "Prendre ce prix",
+    photoQuestion: "C’est {nom}. Combien de kilos avez-vous ?",
+    qualityLabel: "Vu sur la photo",
+    quality_bonne: "Bonne qualité",
+    quality_moyenne: "Qualité moyenne",
+    quality_faible: "Qualité faible",
+    maturite_vert: "Pas encore mûr",
+    maturite_mur: "Mûr",
+    maturite_trop_mur: "Trop mûr",
+    defaut_taches: "Taches",
+    defaut_meurtrissures: "Meurtrissures",
+    defaut_moisissure: "Moisissure",
+    defaut_insectes: "Insectes",
+    defaut_fletri: "Flétri",
+    defaut_casse: "Abîmé",
+    stopListening: "Arrêter l’écoute",
+    microphoneUnavailable: "Microphone non accessible. Autorisez le micro et réessayez.",
+    assistantTitle: "Parlez à Bana-Bana",
+    assistantHint: "Appuyez sur le micro et dites ce que vous voulez faire.",
+    assistantListening: "Je vous écoute… Appuyez encore pour terminer.",
+    assistantThinking: "Je réfléchis…",
+    assistantNotUnderstood: "Je n’ai pas compris. Réessayez ou utilisez les boutons.",
+    assistantYouSaid: "Vous avez dit :",
+    assistantPublish: "Vendre {nom} : {quantite} kg à {prix} le kilo ?",
+    assistantMissing: "Il manque : {champs}. Vous pourrez le compléter.",
+    assistantStock: "Ouvrir vos produits pour changer le stock de {nom} ?",
+    assistantOrders: "J’ouvre vos commandes.",
+    assistantAcceptOrder: "J’ouvre vos commandes. Appuyez sur ✅ pour accepter.",
+    assistantRefuseOrder: "J’ouvre vos commandes. Appuyez sur ❌ pour refuser.",
+    assistantMoney: "J’ouvre votre argent.",
+    assistantHelp: "J’ouvre le guide.",
+    aiDemoNotice: "Mode démonstration : le produit n’a pas été reconnu automatiquement. Vérifiez-le.",
+    photoNotRecognized: "Produit non reconnu sur la photo. Choisissez-le parmi les images.",
+    aiSessionExpired: "Votre session a expiré. Reconnectez-vous.",
+    aiRateLimited: "Trop de demandes. Réessayez dans quelques minutes.",
+    aiUnavailable: "Service momentanément indisponible. Choisissez le produit vous-même.",
+    noPendingOrders: "Aucune commande en attente.",
+    confirmOrder: "Accepter",
+    refuseOrder: "Refuser",
+    refuseOrderQuestion: "Refuser cette commande ? L’acheteur sera remboursé.",
+    orderActionFailed: "L’action n’a pas marché. Vérifiez la connexion et réessayez.",
+    simulatedPaymentNotice: "Paiement simulé : aucun argent réel",
+    paymentRefundedDemo: "Commande refusée : paiement simulé remboursé",
+    changeStock: "Changer la quantité",
+    stockSaveFailed: "La quantité n’a pas été enregistrée. Réessayez.",
+    farmerShortcuts: "Raccourcis",
+    decrease: "Diminuer",
+    increase: "Augmenter",
+    available: "Disponible",
+    soldOut: "Épuisé",
+    navHome: "Accueil",
+    navAdd: "Ajouter",
+    navMessages: "Messages",
+    navCatalog: "Catalogue",
+    navOrders: "Commandes",
+    navMissions: "Missions",
+    navHistory: "Historique",
+    signOut: "Déconnexion",
+    readScreen: "Lire le contenu de l’écran",
+    audioUnavailable: "Lecture vocale indisponible sur cet appareil.",
+    emptyProducts: "Vous n’avez pas encore publié de produit.",
+  },
+  wo: {
+    language: "Làkk",
+    chooseProfile: "Tànn sa profil",
+    homeBadge: "Mbay ak jaay · PWA",
+    homeTagline: "Jëkkal ci suuf, jaay ci nettali",
+    homeSecondaryTagline: "De la terre à votre table",
+    login: "Dugg / Bind",
+    farmerTitle: "Sama kërug mbay",
+    farmerProducts: "Sama mbay yi",
+    farmerAdd: "Yokk mbay",
+    farmerOrders: "Commandes",
+    farmerMoney: "Sama xaalis",
+    farmerMoneySoon: "Paiement dina ñëw",
+    farmerHelp: "Ndimbal ak njàngale",
+    guideTitle: "Tambali bu baax",
+    guideIntro: "Néew néew la, ngir jaay sa mbay.",
+    guideSteps: [
+      { title: "1. Tànn mbay", description: "Cuq Yokk mbay, nga tànn ci nataal yi walla nga jël nataal." },
+      { title: "2. Seetal xibaar yi", description: "Waxal tur wi, limu kilo yi ak njëg ci CFA. Seetal xibaar yi bala ngay wéy." },
+      { title: "3. Yónnee sa jaay", description: "Bind GPS sa tool bi, seetal sa dëkk te cuq Yónnee. GPS bi dafay jariñ ci yónne." },
+      { title: "4. Saytu commandes", description: "Ubbil Commandes ngir gis te nangu laaj yi." },
+    ],
+    previous: "Bi jiitu",
+    next: "Wéy",
+    finish: "Jeexal",
+    speakStep: "Déglu njàngale bi",
+    photoSuggestion: "Mbay mi ñu xam, mooy bi nga bëgg?",
+    yes: "Waaw",
+    no: "Déedéet",
+    productName: "Tur mbay",
+    category: "Wàll",
+    price: "Njëg (CFA/kg)",
+    quantity: "Limu kilo yi",
+    location: "Dëkk",
+    captureGps: "Bind sa GPS",
+    gpsCaptured: "GPS bi bind nañu ko",
+    gpsHint: "GPS bi dafay jariñ ci yónne. Duñu yónnee adresse text Google.",
+    gpsUnavailable: "GPS bi amul. Mayal localisation te nga jéemaat.",
+    demoWallet: "Portefeuille ci defar",
+    walletBalance: "Xaalis bi nekk",
+    walletNoRealTransfer: "Xaalis ci defar rekk — amul yónne xaalis dëgg.",
+    paymentPending: "Fay gi nekk na ci xaar",
+    paymentLegacy: "Commande bu njëkk la, bala portefeuille ci defar",
+    paymentEscrowedDemo: "Fay ci defar bi ñu denc nañu ko",
+    paymentReleasedDemo: "Xaalis ci defar bi ñu yokk gannaaw code OTP",
+    simulatePayment: "Defar fay gi",
+    selectProduct: "Tànn mbay",
+    voiceHint: "Waxal tur, kilo yi ak njëg. Misaal : tamaate, 200 kilo, 160 dërëm kilo bi.",
+    voiceReview: "Seetal xibaar yi bala ngay yónnee.",
+    publish: "Yónnee",
+    takePhoto: "Jël nataal",
+    photoHint: "Nataal bi dina mana xam mbay mi",
+    loading: "Dafay yor...",
+    voiceUnavailable: "Wax ji mëneesul ci telefon bii.",
+    voiceWolofSoon: "Wax ci wolof dina ñëw ci kanam. Jëfandikool nataal bi walla nataali mbay yi.",
+    voiceNotHeard: "Dégguma bu baax. Jegeleel telefon bi te waxaat.",
+    nameRequired: "Tànnal walla waxal mbay mi ngay jaay.",
+    confirmPhotoFirst: "Waxal bala noppi ndax mbay mi ci nataal bi mooy bi.",
+    publishFailed: "Yónnee gi antu wul. Seetal internet bi te jéemaat.",
+    networkOffline: "Amul internet. Jéemaatal bu rezo bi délloo.",
+    networkSlow: "Rezo bi dafa yeex lool. Xaaral tuuti te jéemaat.",
+    retry: "Jéemaat",
+    assistantDemoNotice: "Mode démonstration : assistant bi xam na ay baat yu néew rekk.",
+    assistantSellWhat: "Lan nga bëgg jaay ? Waxal mbay mi, lim bi ak njëg gi.",
+    assistantPublishPartial: "Ndax danga bëgg jaay {nom} ? Li des : {champs}.",
+    spokenName: "mbay mi",
+    spokenQuantity: "lim bi",
+    spokenPrice: "njëg gi",
+    priceInDerem: "mooy {derem} dërëm",
+    priceHintTitle: "Njëg yi ci Bana-Bana (90 fan yu mujj)",
+    priceHintRange: "Diggante {bas} ak {haut} kilo bi. Li ëpp : {mediane}.",
+    priceHintUse: "Jël njëg gii",
+    photoQuestion: "{nom} la. Ñaata kilo nga am ?",
+    qualityLabel: "Li ñu gis ci nataal bi",
+    quality_bonne: "Baax na",
+    quality_moyenne: "Yemb na",
+    quality_faible: "Baaxul",
+    maturite_vert: "Ñorul",
+    maturite_mur: "Ñor na",
+    maturite_trop_mur: "Ñor na lool",
+    defaut_taches: "Am na ay tomb",
+    defaut_meurtrissures: "Am na fu gaañu",
+    defaut_moisissure: "Dafa tooy-tooy",
+    defaut_insectes: "Am na ay gunóor",
+    defaut_fletri: "Lax na",
+    defaut_casse: "Yàqu na",
+    stopListening: "Taxawal déglu bi",
+    microphoneUnavailable: "Mikro bi mënul dox. Mayal ko te jéemaat.",
+    assistantTitle: "Waxal ak Bana-Bana",
+    assistantHint: "Bësal mikro bi te wax li nga bëgg def.",
+    assistantListening: "Maa ngi lay déglu… Bësaatal ngir jeexal.",
+    assistantThinking: "Maa ngi xalaat…",
+    assistantNotUnderstood: "Dégguma. Jéemaatal walla bësal butoŋ yi.",
+    assistantYouSaid: "Li nga wax :",
+    assistantPublish: "Jaay {nom} : {quantite} kilo, {prix} kilo bi ?",
+    assistantMissing: "Dafa des : {champs}. Dinga ko mëna yokk.",
+    assistantStock: "Ubbi sa mbay yi ngir soppi limu {nom} ?",
+    assistantOrders: "Maa ngi ubbi sa commande yi.",
+    assistantAcceptOrder: "Maa ngi ubbi sa commande yi. Bësal ✅ ngir nangu.",
+    assistantRefuseOrder: "Maa ngi ubbi sa commande yi. Bësal ❌ ngir bañ.",
+    assistantMoney: "Maa ngi ubbi sa xaalis.",
+    assistantHelp: "Maa ngi ubbi ndimbal li.",
+    aiDemoNotice: "Mode démonstration la : masin bi xamul mbay mi. Seetal ko.",
+    photoNotRecognized: "Xamuñu mbay mi ci nataal bi. Tànnal ko ci nataal yi.",
+    aiSessionExpired: "Sa session jeex na. Duggaatal.",
+    aiRateLimited: "Laaj yi bari nañu. Jéemaatal ci ay simili.",
+    aiUnavailable: "Liggéey bi mënul léegi. Tànnal mbay mi sa bopp.",
+    noPendingOrders: "Amul commande bu bees.",
+    confirmOrder: "Nangu",
+    refuseOrder: "Bañ",
+    refuseOrderQuestion: "Ndax danga bëgg bañ commande bii ? Dinañu delloo jëndkat bi xaalisam.",
+    orderActionFailed: "Lii antu wul. Seetal internet bi te jéemaat.",
+    simulatedPaymentNotice: "Fey bu roy-roy la : amul xaalis bu dëgg",
+    paymentRefundedDemo: "Commande bi ñu bañ : xaalis bu roy-roy bi dellu na",
+    changeStock: "Soppi lim bi",
+    stockSaveFailed: "Lim bi duggul. Jéemaatal.",
+    farmerShortcuts: "Yoon yu gaaw",
+    decrease: "Wàññi",
+    increase: "Yokk",
+    available: "Am na",
+    soldOut: "Jeex na",
+    navHome: "Kër",
+    navAdd: "Yokk",
+    navMessages: "Bataaxal",
+    navCatalog: "Mbay yi",
+    navOrders: "Commandes",
+    navMissions: "Yónne yi",
+    navHistory: "Liggéey yi",
+    signOut: "Génn",
+    readScreen: "Déglu li ci écran bi",
+    audioUnavailable: "Lecteur bii mëneesul ci telefon bii.",
+    emptyProducts: "Amul mbay bu ñu yónnee ba léegi.",
+  },
+};
+
+export const ROLE_MESSAGES: Record<Locale, RoleMessages> = {
+  fr: {
+    farmer: {
+      title: "Agriculteur",
+      subtitle: "Baykat",
+      description: "Ajoutez vos récoltes avec une photo ou la voix, puis vendez-les localement.",
+      action: "Démarrer",
+    },
+    buyer: {
+      title: "Acheteur / Restaurant",
+      subtitle: "Jëndkat",
+      description: "Parcourez le catalogue, commandez des produits frais et notez les vendeurs.",
+      action: "Continuer",
+    },
+    driver: {
+      title: "Livreur",
+      subtitle: "Yóbbkat",
+      description: "Acceptez des missions de livraison à proximité et gérez votre historique.",
+      action: "Continuer",
+    },
+  },
+  wo: {
+    farmer: {
+      title: "Agriculteur",
+      subtitle: "Baykat",
+      description: "Yokk sa mbay ak nataal walla baat, te jaay ko ci sa dëkk.",
+      action: "Tambali",
+    },
+    buyer: {
+      title: "Acheteur / Restaurant",
+      subtitle: "Jëndkat",
+      description: "Seetal mbay yi, jënd mbay yu bees te jox jaaykat yi note.",
+      action: "Wéy",
+    },
+    driver: {
+      title: "Livreur",
+      subtitle: "Yóbbkat",
+      description: "Nangu yónne yi ci sa wetu te saytu sa liggéey.",
+      action: "Wéy",
+    },
+  },
+};
+
+/** Remplace les {repères} d'un texte traduit. */
+export function fillMessage(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) =>
+    key in values ? String(values[key]) : match
+  );
+}
+
+/** Prix lisible : en wolof, on ajoute l'équivalent en dërëm (1 dërëm = 5 francs CFA). */
+export function formatPriceCfa(value: number, locale: Locale): string {
+  const cfa = `${Math.round(value).toLocaleString("fr-FR")} F`;
+  if (locale !== "wo") return cfa;
+  const derem = value / 5;
+  return Number.isInteger(derem) ? `${cfa} (${derem.toLocaleString("fr-FR")} dërëm)` : cfa;
+}
+
+export function getAppMessages(locale: Locale) {
+  return APP_MESSAGES[locale];
+}
+
+export const WOLOF_TRANSLATIONS_REQUIRE_NATIVE_REVIEW = true;
+
 export const WOLOF = {
   welcome: "Dalal jàmm",
   takePhoto: "Jël nataal",
@@ -9,6 +484,20 @@ export const WOLOF = {
   cancel: "Neenal",
   myProducts: "Sama mbay",
   newProduct: "Mbay bu bees",
+  myOrders: "Sama commandes",
+  money: "Sama xaalis",
+  moneySoon: "Paiements bientôt",
+  help: "Ndimbal",
+  noPendingOrders: "Amul commande bu bees — Aucune commande en attente",
+  selectProduct: "Tànnal mbay — Choisir un produit",
+  photoSuggestion: "Mbay bii la? — C’est le bon produit ?",
+  yes: "Waaw — Oui",
+  no: "Déedéet — Non",
+  decrease: "Diminuer",
+  increase: "Augmenter",
+  voiceUnavailable: "Reconnaissance vocale indisponible sur cet appareil",
+  audioUnavailable: "Lecture vocale indisponible sur cet appareil",
+  voiceReview: "Vérifiez les champs remplis",
   available: "Am na",
   soldOut: "Jeex na",
   messages: "Bataaxal",
@@ -37,6 +526,11 @@ export const FR = {
   accept: "Accepter",
   start: "Démarrer",
   complete: "Terminer",
+  deliveryCode: "Code de livraison",
+  deliveryCodeHint: "À communiquer au livreur pour confirmer la livraison.",
+  enterDeliveryCode: "Saisissez le code à 4 chiffres de l’acheteur",
+  deliveryCodeInvalid: "Code incorrect. Vérifiez le code auprès de l’acheteur.",
+  deliveryCodeBlocked: "Trop d’essais. Le code est temporairement bloqué.",
   history: "Historique",
   messages: "Messages",
   login: "Connexion",

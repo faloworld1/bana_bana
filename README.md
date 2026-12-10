@@ -30,7 +30,9 @@ Progressive Web App connectant **agriculteurs**, **acheteurs** (particuliers/res
 
 - Photo produit → identification automatique (Gemini Vision)
 
-- Saisie vocale Wolof (Whisper local)
+- Saisie vocale : français via le navigateur ou Gemini ; wolof via le fournisseur choisi au banc d'essai (Whisper ne gère pas le wolof)
+
+- Tutoriel guidé en quatre étapes et choix de langue français/wolof
 
 - Publication d'annonce (images compressées pour 3G)
 
@@ -66,7 +68,20 @@ Progressive Web App connectant **agriculteurs**, **acheteurs** (particuliers/res
 
 ## Démarrage rapide
 
+### Démonstration locale sans compte
 
+La démo interactive fonctionne sans Supabase, clé API, compte utilisateur ou
+transfert d'argent. Dans `frontend/`, lancez :
+
+```bash
+npm run demo
+```
+
+Ouvrez `http://localhost:3000/demo`. La page simule le parcours acheteur,
+agriculteur et livreur dans le navigateur; utilisez le code affiché dans la vue
+acheteur pour terminer la livraison dans la vue livreur. Cette simulation ne
+crée aucune donnée réelle. Pour revenir au mode connecté normal, utilisez
+`npm run dev` au lieu de `npm run demo`.
 
 ### 1. Supabase
 
@@ -83,6 +98,9 @@ Progressive Web App connectant **agriculteurs**, **acheteurs** (particuliers/res
    - `supabase/triggers.sql`
 
    - `supabase/realtime.sql`
+
+   Pour une base déjà créée avec les anciens scripts, exécutez plutôt la migration
+   `supabase/migrations/20261107190000_secure_marketplace_writes.sql` seule.
 
 3. Dans **Authentication > Providers**, activez Email
 
@@ -126,8 +144,7 @@ pip install -r requirements.txt
 
 cp .env.example .env
 
-# Renseigner GOOGLE_GEMINI_API_KEY (optionnel, mode démo sans clé)
-
+# Laisser GOOGLE_GEMINI_API_KEY vide pour le mode démo; régler FRONTEND_URL en production
 uvicorn app.main:app --reload --port 8000
 
 ```
@@ -177,18 +194,28 @@ bana-bana/
 
 
 | Variable | Où | Description |
-
 |----------|-----|-------------|
-
 | `NEXT_PUBLIC_SUPABASE_URL` | Frontend | URL projet Supabase |
-
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Frontend | Clé publique anon |
-
 | `NEXT_PUBLIC_API_URL` | Frontend | URL API FastAPI |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Backend | Obligatoires : vérification des sessions sur les routes IA |
+| `SUPABASE_SERVICE_KEY` | Backend | Secrète : création de commandes |
+| `GOOGLE_GEMINI_API_KEY` | Backend | Photo et extraction de produit (sans clé : mode démo signalé) |
+| `GEMINI_MODEL`, `GEMINI_TIMEOUT_SECONDS` | Backend | Modèle Gemini (défaut `gemini-flash-latest`) et délai |
+| `AI_RATE_LIMIT_PER_HOUR` | Backend | Appels IA par personne et par heure (défaut 30) |
+| `ASR_PROVIDER_FR`, `ASR_PROVIDER_WO` | Backend | Transcription par langue (`whisper`, `gemini`, `huggingface`, `none`) |
+| `HF_ASR_ENDPOINT_URL`, `HF_API_TOKEN` | Backend | Modèle wolof hébergé sur Hugging Face (optionnel) |
+| `GOOGLE_MAPS_API_KEY` | Backend | Distance de livraison |
+| `FRONTEND_URL` | Backend | Origine autorisée par CORS |
+| `ASR_TIMEOUT_SECONDS` | Backend | Délai du fournisseur Hugging Face (Gemini suit `GEMINI_TIMEOUT_SECONDS`) |
+| `PAYMENT_MODE` | Backend | `disabled` (production) ou `demo` (simulation, aucun argent réel) |
+| `WHISPER_MODEL` | Backend | Modèle Whisper local, français uniquement (défaut : tiny) |
 
-| `GOOGLE_GEMINI_API_KEY` | Backend | Identification produits (optionnel) |
+## Langues et voix
 
-| `SUPABASE_SERVICE_KEY` | Backend | Clé service (admin) |
+L'interface propose le français et le wolof, avec une structure de messages extensible à d'autres langues ouest-africaines. Les textes wolof sont provisoires et doivent être relus par un locuteur natif avant publication.
+
+La lecture vocale du navigateur ne parle wolof que si le téléphone a une voix wolof ; jamais une voix française ne lit du wolof (sinon le texte reste affiché, en attendant des clips préenregistrés). La reconnaissance vocale du navigateur est utilisée en français. Whisper ne prend pas en charge le wolof : la voix wolof passera par le fournisseur choisi au banc d'essai (`ASR_PROVIDER_WO`) ; en attendant, l'interface oriente vers la photo et les images de produits. En wolof, les prix dits en dërëm (1 dërëm = 5 francs CFA) sont convertis en francs CFA. L'extraction du nom, de la quantité et du prix passe par `POST /api/voice/parse-product`; sans clé Gemini, le backend utilise un parseur simple de démonstration.
 
 
 
@@ -197,4 +224,3 @@ bana-bana/
 
 
 Open source — usage gratuit.
-

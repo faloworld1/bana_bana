@@ -30,7 +30,7 @@ export default function AcheteurMessagesPage() {
       if (ids.size === 0) return;
       const { data: users } = await supabase
         .from("users")
-        .select("*")
+        .select("id, role, nom, commune, avatar_url, note_moyenne, nombre_notes")
         .in("id", Array.from(ids));
       setContacts((users as User[]) || []);
     };
