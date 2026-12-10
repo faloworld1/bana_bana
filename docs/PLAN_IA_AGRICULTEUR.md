@@ -124,11 +124,11 @@ Mode d'emploi pour enregistrer les clips :
 1. Le locuteur ouvre `/voix-wolof` (outil interne, rien n'est envoyé sur Internet) sur un ordinateur ou un téléphone avec un bon micro, dans un endroit calme.
 2. Pour chaque texte : 🎙 Enregistrer, lire, ⏹ Arrêter, réécouter, refaire si besoin. Les morceaux s'enchaînent avec des nombres ou des noms : ton neutre au début et à la fin. Toute faute de wolof repérée se corrige d'abord dans `i18n.ts` (et l'identifiant du clip ne change pas).
 3. « Tout télécharger » puis convertir en mp3 mono (lu partout, y compris sur iPhone, et mis en cache hors ligne par la PWA) :
-   `for f in *.webm; do ffmpeg -i "$f" -ac 1 -b:a 32k "${f%.webm}.mp3"; done`
+   `for f in *.webm *.ogg *.m4a; do [ -e "$f" ] && ffmpeg -i "$f" -ac 1 -b:a 32k "${f%.*}.mp3"; done`
 4. Copier les mp3 dans `frontend/public/audio/wo/`, lancer `npm run audio:manifest`, vérifier sur un téléphone, commiter.
 5. Si un texte de `i18n.ts` change, réenregistrer ses clips (l'outil liste les manquants ; un clip périmé doit être supprimé à la main).
 
-Reste à faire : enregistrer les clips (environ 200), dire aussi les erreurs et le prix indicatif, préchargement hors ligne des clips les plus courants, puis évaluer la synthèse wolof pour les phrases libres.
+Reste à faire : enregistrer les clips (environ 100 depuis le passage à la liste des phrases dites ; voir /voix-wolof), dire aussi les erreurs et le prix indicatif, préchargement hors ligne des clips les plus courants, puis évaluer la synthèse wolof pour les phrases libres.
 
 Conception initiale :
 

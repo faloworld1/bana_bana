@@ -16,8 +16,7 @@ import { useLocale } from "@/contexts/LocaleContext";
 import ConfirmBar from "@/components/voice/ConfirmBar";
 import VoiceButton from "@/components/voice/VoiceButton";
 import { say, stopSpeaking } from "@/components/voice/speak";
-import { spokenMessage, type SpokenPhrase } from "@/lib/spoken";
-import { QUICK_PRODUCTS } from "@/lib/constants";
+import { productSpokenValue, spokenMessage, type SpokenPhrase } from "@/lib/spoken";
 import { useVoiceCapture, VoiceCapture } from "@/components/voice/useVoiceCapture";
 
 const INTENT_ICONS: Record<AssistantReply["intention"], string> = {
@@ -65,12 +64,7 @@ export default function FarmerAssistant() {
     aiErrorText(err, messages, { locale, fallback: messages.assistantNotUnderstood, voice: true });
 
   /** Nom de produit : clip si c'est un produit courant connu, sinon texte libre (pas de clip). */
-  const productValue = (nom: string) => {
-    const known = QUICK_PRODUCTS.find(
-      (item) => [item.name, item.wolof].some((label) => label.toLowerCase() === nom.trim().toLowerCase())
-    );
-    return known ? { product: known.name, label: locale === "wo" ? known.wolof : known.name } : nom;
-  };
+  const productValue = (nom: string) => productSpokenValue(nom, locale);
 
   /** Phrase à afficher et à dire (clips wolof si enregistrés), toujours tirée de i18n.ts. */
   const describe = (answer: AssistantReply): SpokenPhrase => {
