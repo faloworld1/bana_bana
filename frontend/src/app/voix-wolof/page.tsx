@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { loadClipManifest } from "@/components/voice/speak";
 import { wolofClipCatalog } from "@/lib/spoken";
+import { clipFileStem, type ClipManifestEntry } from "@/lib/spokenCore";
 
 const PREFERRED_TYPES = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"];
 
@@ -27,12 +28,15 @@ interface Take {
 
 export default function WolofVoicePage() {
   const catalog = useMemo(() => wolofClipCatalog(), []);
-  const [existing, setExisting] = useState<Record<string, string>>({});
+  const [existing, setExisting] = useState<Record<string, ClipManifestEntry>>({});
   const [takes, setTakes] = useState<Record<string, Take>>({});
   const [recordingId, setRecordingId] = useState<string | null>(null);
   const [onlyMissing, setOnlyMissing] = useState(true);
   const [error, setError] = useState("");
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const startingRef = useRef(false);
+  const takesRef = useRef(takes);
+  takesRef.current = takes;
 
   useEffect(() => {
     void loadClipManifest().then(setExisting);
@@ -41,14 +45,18 @@ export default function WolofVoicePage() {
   useEffect(
     () => () => {
       recorderRef.current?.stream.getTracks().forEach((track) => track.stop());
+      Object.values(takesRef.current).forEach((take) => URL.revokeObjectURL(take.url));
     },
     []
   );
 
   const start = async (id: string) => {
+    if (startingRef.current) return; // double appui : un seul flux micro
+    startingRef.current = true;
     setError("");
+    let stream: MediaStream | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      stream = await navigator.mediaDevices.getUserMedia({
         audio: { channelCount: 1, noiseSuppression: true, echoCancellation: true },
       });
       const mimeType = PREFERRED_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
@@ -56,20 +64,23 @@ export default function WolofVoicePage() {
       const chunks: Blob[] = [];
       recorder.ondataavailable = (event) => event.data.size && chunks.push(event.data);
       recorder.onstop = () => {
-        stream.getTracks().forEach((track) => track.stop());
+        stream?.getTracks().forEach((track) => track.stop());
         const type = recorder.mimeType || "audio/webm";
         const blob = new Blob(chunks, { type: type.split(";")[0] });
-        setTakes((current) => {
-          if (current[id]) URL.revokeObjectURL(current[id].url);
-          return { ...current, [id]: { url: URL.createObjectURL(blob), blob, extension: extensionFor(type) } };
-        });
+        const previous = takesRef.current[id];
+        if (previous) URL.revokeObjectURL(previous.url);
+        const take = { url: URL.createObjectURL(blob), blob, extension: extensionFor(type) };
+        setTakes((current) => ({ ...current, [id]: take }));
         setRecordingId(null);
       };
       recorderRef.current = recorder;
       recorder.start();
       setRecordingId(id);
     } catch {
-      setError("Micro indisponible : autorisez le micro dans le navigateur.");
+      stream?.getTracks().forEach((track) => track.stop());
+      setError("Enregistrement impossible : autorisez le micro, ou essayez un autre navigateur.");
+    } finally {
+      startingRef.current = false;
     }
   };
 
@@ -80,7 +91,8 @@ export default function WolofVoicePage() {
     if (!take) return;
     const link = document.createElement("a");
     link.href = take.url;
-    link.download = `${id}.${take.extension}`;
+    const entry = catalog.find((clip) => clip.id === id);
+    link.download = `${clipFileStem(id, entry?.fingerprint ?? "00000000")}.${take.extension}`;
     link.click();
   };
 
@@ -88,8 +100,9 @@ export default function WolofVoicePage() {
     Object.keys(takes).forEach((id, index) => setTimeout(() => download(id), index * 400));
   };
 
-  const visible = catalog.filter((clip) => !onlyMissing || !existing[clip.id]);
-  const done = catalog.filter((clip) => existing[clip.id]).length;
+  const current = (id: string, fingerprint: string) => existing[id]?.fingerprint === fingerprint;
+  const visible = catalog.filter((clip) => !onlyMissing || !current(clip.id, clip.fingerprint));
+  const done = catalog.filter((clip) => current(clip.id, clip.fingerprint)).length;
 
   return (
     <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
@@ -126,7 +139,10 @@ export default function WolofVoicePage() {
               <p className="text-xs text-gray-500">{clip.id}</p>
               <p className="mt-1 text-xl font-semibold">« {clip.text} »</p>
               {clip.context !== clip.text && <p className="mt-1 text-sm text-gray-600">Phrase entière : {clip.context}</p>}
-              {existing[clip.id] && <p className="mt-1 text-sm text-bana-green">✅ Déjà en place</p>}
+              {current(clip.id, clip.fingerprint) && <p className="mt-1 text-sm text-bana-green">✅ Déjà en place</p>}
+              {existing[clip.id] && !current(clip.id, clip.fingerprint) && (
+                <p className="mt-1 text-sm text-amber-700">⚠️ Texte modifié depuis l’enregistrement : à refaire</p>
+              )}
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"

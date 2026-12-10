@@ -18,7 +18,7 @@ import NumberStepper from "@/components/farmer/NumberStepper";
 import { takePrefill } from "@/lib/productPrefill";
 import VoiceButton from "@/components/voice/VoiceButton";
 import { say, speak } from "@/components/voice/speak";
-import { spokenMessage } from "@/lib/spoken";
+import { productSpokenValue, spokenMessage } from "@/lib/spoken";
 import { useVoiceCapture, VoiceCapture } from "@/components/voice/useVoiceCapture";
 import { VisionResult } from "@/lib/types";
 import { PRODUCT_CATEGORIES, QUICK_PRODUCTS } from "@/lib/constants";
@@ -131,7 +131,7 @@ export default function NewProductForm() {
     if (!vision) return;
     void loadPriceHint(vision.nom, vision.categorie);
     void say(
-      spokenMessage(locale, "photoQuestion", { nom: { product: vision.nom, label: productLabel(vision) } }),
+      spokenMessage(locale, "photoQuestion", { nom: productSpokenValue(vision.nom, locale, productLabel(vision)) }),
       locale
     );
   };
