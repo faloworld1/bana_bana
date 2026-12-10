@@ -7,6 +7,7 @@ import { useLocale } from "@/contexts/LocaleContext";
 import CodeKeypad from "@/components/delivery/CodeKeypad";
 import { vehicleIcon } from "@/components/delivery/DriverVehicleSetup";
 import { missionElementId } from "@/components/delivery/DriverAssistant";
+import { CallButtons, ListenButton } from "@/components/delivery/MissionTools";
 
 const STATUS_STYLE: Record<DeliveryStatus, { icon: string; className: string }> = {
   disponible: { icon: "🟢", className: "bg-bana-green/10 text-bana-green" },
@@ -37,6 +38,8 @@ interface Props {
   /** Code refusé par la base : affiché et dit dans le clavier ; `codeErrorAt` vide le code saisi. */
   codeError?: string;
   codeErrorAt?: number;
+  /** Appui sur « Je suis arrivé » (mesure du test terrain). */
+  onArrive?: () => void;
 }
 
 export default function DeliveryCard({
@@ -51,6 +54,7 @@ export default function DeliveryCard({
   spokenCode,
   codeError,
   codeErrorAt,
+  onArrive,
 }: Props) {
   const { locale } = useLocale();
   const messages = getAppMessages(locale);
@@ -73,7 +77,8 @@ export default function DeliveryCard({
   return (
     <article id={missionElementId(delivery.id)} className={`space-y-3 rounded-2xl bg-white p-4 shadow-sm ${tooHeavy ? "border-2 border-amber-400" : ""}`}>
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-xl font-bold">{order?.product?.nom ?? "📦"}</h3>
+        {showActions && <ListenButton delivery={delivery} />}
+        <h3 className="min-w-0 flex-1 text-xl font-bold">{order?.product?.nom ?? "📦"}</h3>
         <span className={`rounded-full px-3 py-1 text-base font-semibold ${status.className}`}>
           <span aria-hidden="true">{status.icon} </span>
           {messages[`deliveryStatus_${delivery.statut}`]}
@@ -106,6 +111,9 @@ export default function DeliveryCard({
 
       {showActions && (
         <div className="space-y-2">
+          {(delivery.statut === "acceptee" || delivery.statut === "en_cours") && (
+            <CallButtons deliveryId={delivery.id} />
+          )}
           {navigationUrl && (
             <a
               href={navigationUrl}
@@ -169,7 +177,10 @@ export default function DeliveryCard({
             ) : (
               <button
                 type="button"
-                onClick={() => setArrived(true)}
+                onClick={() => {
+                  setArrived(true);
+                  onArrive?.();
+                }}
                 className="min-h-16 w-full rounded-xl bg-bana-earth text-xl font-bold text-white"
               >
                 <span aria-hidden="true">🏁 </span>

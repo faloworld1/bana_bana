@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AssistantReply,
@@ -44,6 +44,8 @@ export default function FarmerAssistant() {
   const [phrase, setPhrase] = useState("");
   const [error, setError] = useState("");
   const [caps, setCaps] = useState<SpeechCapabilities | null>(null);
+  // Début de la tâche (mesure du test terrain) : la publication commence quand on parle à l'assistant.
+  const startedAt = useRef(Date.now());
 
   useEffect(() => {
     let active = true;
@@ -144,6 +146,7 @@ export default function FarmerAssistant() {
   });
 
   const begin = () => {
+    startedAt.current = Date.now();
     stopSpeaking();
     setReply(null);
     setPhrase("");
@@ -158,7 +161,7 @@ export default function FarmerAssistant() {
   const confirm = () => {
     if (!reply) return;
     if (reply.intention === "publier_produit") {
-      if (reply.produit) savePrefill(reply.produit);
+      if (reply.produit) savePrefill(reply.produit, { startedAt: startedAt.current, demo: reply.demo });
       router.push("/agriculteur/nouveau");
       return;
     }

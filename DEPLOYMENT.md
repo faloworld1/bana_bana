@@ -2,7 +2,7 @@ Bana-Bana — Déploiement rapide
 
 Frontend (Vercel):
 - Connecter le dépôt, racine: `frontend/`.
-- Définir les variables d'environnement: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_API_URL`.
+- Définir les variables d'environnement: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_API_URL`. `NEXT_PUBLIC_FIELD_TEST=1` uniquement sur le déploiement du test terrain (voir `docs/TEST_TERRAIN.md`), jamais en production.
 
 Backend (Render):
 - À la racine du dépôt, créer un Blueprint Render avec `render.yaml`. Le service utilise `backend/` comme racine, installe `backend/requirements.txt` et démarre Uvicorn sur le port fourni par Render.
@@ -16,8 +16,8 @@ Backend (Render):
 - Voix : `ASR_PROVIDER_FR` (Render : `gemini`, utilisé seulement si la reconnaissance vocale du navigateur manque) et `ASR_PROVIDER_WO` choisissent le fournisseur de transcription par langue. Le wolof reste à `none` (réponse 503 explicite, l'interface propose la photo et les images) tant que le banc d'essai de `docs/PLAN_IA_AGRICULTEUR.md` (phase 1) n'a pas désigné un fournisseur.
 
 Supabase:
-- Pour un nouveau projet, exécuter dans l'ordre `schema.sql`, `storage.sql`, `triggers.sql` et `realtime.sql`.
-- Pour une base existante, exécuter dans l'ordre les migrations de `supabase/migrations/` (`20261107190000_secure_marketplace_writes.sql`, `20261107191000_demo_escrow_and_delivery_quotes.sql`, `20261210120000_farmer_refuse_order.sql`, puis `20261210150000_driver_vehicles.sql`) sans relancer les scripts de création. Le frontend livreur a besoin de la dernière : sans elle, le choix du véhicule et l'acceptation des missions échouent.
+- Pour un nouveau projet, exécuter dans l'ordre `schema.sql`, `storage.sql`, `triggers.sql` et `realtime.sql`, puis les migrations datées ci-dessous à partir de `20261107191000`.
+- Pour une base existante, exécuter dans l'ordre les migrations de `supabase/migrations/` (`20261107190000_secure_marketplace_writes.sql`, `20261107191000_demo_escrow_and_delivery_quotes.sql`, `20261210120000_farmer_refuse_order.sql`, `20261210150000_driver_vehicles.sql`, `20261210170000_driver_contacts_realtime.sql`, puis `20261210180000_field_test_events.sql`) sans relancer les scripts de création. Sans `20261210150000`, le choix du véhicule et l'acceptation des missions échouent.
 - Configurer Storage pour les images.
 
 IA et reconnaissance vocale:

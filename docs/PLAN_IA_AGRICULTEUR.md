@@ -153,6 +153,8 @@ Conception initiale :
 - 5 à 10 agriculteurs et 2 à 3 livreurs, sur leurs propres téléphones, en 3G. Mesurer : tâche réussie sans aide, temps, erreurs de transcription sur les prix.
 - Relecture de toutes les traductions et de tous les clips wolof par des locuteurs natifs.
 
+**Préparation (10 décembre 2026)** : protocole, consentement, fiche et requêtes d'analyse dans `docs/TEST_TERRAIN.md` ; mesures pseudonymes (`field_test_events`, activées par `NEXT_PUBLIC_FIELD_TEST=1`, seulement pour les participants inscrits) ; côté livreur, écoute d'une mission (🔊), appel de l'agriculteur et du client (`mission_contacts`), missions en temps réel.
+
 ## Risques et parades
 
 | Risque | Parade |

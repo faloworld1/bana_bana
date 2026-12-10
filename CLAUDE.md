@@ -48,6 +48,7 @@ npm run audio:manifest  # après ajout de clips wolof
 
 - `docs/AUDIT.md` : audit de sécurité de novembre 2026 et état des correctifs.
 - `docs/PLAN_IA_AGRICULTEUR.md` : plan de l'assistant IA (image + voix wolof).
+- `docs/TEST_TERRAIN.md` : protocole du test terrain. Mesures dans `field_test_events`, seulement si `NEXT_PUBLIC_FIELD_TEST=1` et pour les comptes inscrits dans `field_test_participants` (`lib/fieldTest.ts`). Un livreur garde au plus 3 missions en cours ; `mission_contacts()` ne donne les numéros qu'au livreur de la mission.
 - Whisper (OpenAI) ne prend pas en charge le wolof. La transcription passe par `backend/app/ai/asr.py` (un fournisseur par langue : `ASR_PROVIDER_FR`, `ASR_PROVIDER_WO`). Le wolof reste désactivé (`none`, réponse 503 explicite) tant que `backend/scripts/benchmark_asr.py` n'a pas départagé les fournisseurs sur de vrais enregistrements.
 - Gemini passe par `backend/app/ai/gemini.py` (SDK `google-genai`, modèle `GEMINI_MODEL`).
 - Les routes IA exigent un jeton Supabase d'agriculteur ou de livreur (`backend/app/auth.py`, limite `AI_RATE_LIMIT_PER_HOUR`).

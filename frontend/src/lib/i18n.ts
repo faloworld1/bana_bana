@@ -115,6 +115,13 @@ export interface AppMessages {
   aiUnavailable: string;
   noPendingOrders: string;
   driverMissions: string;
+  driverTooManyMissions: string;
+  driverMissionSay: string;
+  driverMissionSayNoFee: string;
+  driverListen: string;
+  driverCallFarmer: string;
+  driverCallBuyer: string;
+  driverNoPhone: string;
   driverAccepted: string;
   driverOnTheWay: string;
   driverLoadFailed: string;
@@ -295,6 +302,13 @@ export const APP_MESSAGES: Record<Locale, AppMessages> = {
     aiUnavailable: "Service momentanément indisponible. Choisissez le produit vous-même.",
     noPendingOrders: "Aucune commande en attente.",
     driverMissions: "Mes missions",
+    driverTooManyMissions: "Terminez d’abord vos missions en cours (3 au plus).",
+    driverMissionSay: "{nom} : {poids} kg. Livraison payée {frais}.",
+    driverMissionSayNoFee: "{nom} : {poids} kg.",
+    driverListen: "Écouter la mission",
+    driverCallFarmer: "Appeler l’agriculteur",
+    driverCallBuyer: "Appeler le client",
+    driverNoPhone: "Pas de numéro de téléphone.",
     driverAccepted: "Mission acceptée. Allez au ramassage.",
     driverOnTheWay: "Bonne route ! Allez chez le client.",
     driverLoadFailed: "Les missions ne se chargent pas. Vérifiez la connexion.",
@@ -473,6 +487,13 @@ export const APP_MESSAGES: Record<Locale, AppMessages> = {
     aiUnavailable: "Liggéey bi mënul léegi. Tànnal mbay mi sa bopp.",
     noPendingOrders: "Amul commande bu bees.",
     driverMissions: "Sama liggéey yi",
+    driverTooManyMissions: "Jeexal bala noppi sa liggéey yi nekk ci yoon wi (3 rekk).",
+    driverMissionSay: "{nom} : {poids} kilo. Yobbu bi, {frais}.",
+    driverMissionSayNoFee: "{nom} : {poids} kilo.",
+    driverListen: "Déglu liggéey bi",
+    driverCallFarmer: "Woo beykat bi",
+    driverCallBuyer: "Woo kiliyaan bi",
+    driverNoPhone: "Amul nimero telefon.",
     driverAccepted: "Nangu nga liggéey bi. Demal fa ñuy jël.",
     driverOnTheWay: "Yàlla na yoon wi neex ! Demal ca kiliyaan ba.",
     driverLoadFailed: "Liggéey yi duñu indiku. Seetal internet bi.",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import RoleNav, { RoleHeader } from "@/components/RoleNav";
 import RequireAuth from "@/components/RequireAuth";
 import DeliveryCard from "@/components/delivery/DeliveryCard";
@@ -15,6 +15,7 @@ import type { Delivery, DriverVehicle } from "@/lib/types";
 import { getAppMessages } from "@/lib/i18n";
 import { type SpokenKey, spokenMessage } from "@/lib/spoken";
 import { type AvailableMissionRow, missionFromRow, rpcErrorKey } from "@/lib/driverMissions";
+import { elapsedSeconds, recordFieldEvent } from "@/lib/fieldTest";
 
 type CodeError = { id: string; key: SpokenKey; at: number };
 
@@ -31,6 +32,11 @@ export default function LivreurPage() {
   const [arrival, setArrival] = useState<{ id: string; code?: string } | null>(null);
   const [codeError, setCodeError] = useState<CodeError | null>(null);
   const [notice, setNotice] = useState<{ key: SpokenKey; ok: boolean } | null>(null);
+  // Test terrain : arrivée chez le client → livraison validée, et nombre d'essais du code.
+  const handover = useRef(new Map<string, { startedAt: number; attempts: number; voice: boolean }>());
+  const startHandover = (id: string, voice: boolean) => {
+    if (!handover.current.has(id)) handover.current.set(id, { startedAt: Date.now(), attempts: 0, voice });
+  };
 
   const announce = useCallback(
     (key: SpokenKey, ok: boolean) => {
@@ -73,10 +79,57 @@ export default function LivreurPage() {
     return stopSpeaking;
   }, [load]);
 
+  // Nouvelles missions : un signal Realtime déclenche un rechargement (regroupé, pour ne pas recharger
+  // dix fois en 3G). Une mission prise par un autre livreur ne m'est plus visible, donc pas de signal :
+  // on recharge aussi au retour sur l'application (après un appel ou la carte).
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  const profileId = profile?.id;
+  useEffect(() => {
+    if (!profileId) return;
+    const supabase = createClient();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reload = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => void loadRef.current(), 1500);
+    };
+    // Nom unique par montage : un canal du même nom encore en train de se fermer serait réutilisé, et muet.
+    const channel = supabase
+      .channel(`livreur-missions-${profileId}-${Date.now()}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "deliveries" }, reload)
+      .subscribe();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") reload();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      if (timer) clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      void supabase.removeChannel(channel);
+    };
+  }, [profileId]);
+
   const run = async (id: string, rpc: string, params: Record<string, string>, successKey: SpokenKey) => {
     setBusyId(id);
     const { data, error } = await createClient().rpc(rpc, params);
     setBusyId(null);
+    const measure = successKey === "driverDelivered" ? handover.current.get(id) : undefined;
+    if (measure && !error) {
+      // Une coupure réseau n'est pas un essai de code.
+      measure.attempts += 1;
+      const done = !error && data !== "invalid_code" && data !== "blocked";
+      if (done || data === "blocked") {
+        recordFieldEvent({
+          tache: "livrer",
+          resultat: done ? "reussi" : "echec",
+          langue: locale,
+          duree_s: elapsedSeconds(measure.startedAt),
+          voix: measure.voice,
+          essais_code: measure.attempts,
+        });
+        handover.current.delete(id);
+      }
+    }
     if (error) {
       announce(rpcErrorKey(error), false);
     } else if (data === "invalid_code" || data === "blocked") {
@@ -126,7 +179,10 @@ export default function LivreurPage() {
                 capacityKg={vehicle.capacite_kg}
                 onAccept={(id) => void accept(id)}
                 onStart={(id) => void start(id)}
-                onArrived={(id, code) => setArrival({ id, code })}
+                onArrived={(id, code) => {
+                  startHandover(id, true);
+                  setArrival({ id, code });
+                }}
               />
               <WalletSummary compact />
               {notice && (
@@ -188,6 +244,7 @@ export default function LivreurPage() {
                         spokenCode={arrival?.id === d.id ? arrival.code : undefined}
                         codeError={codeError?.id === d.id ? messages[codeError.key] : undefined}
                         codeErrorAt={codeError?.id === d.id ? codeError.at : undefined}
+                        onArrive={() => startHandover(d.id, false)}
                       />
                     ))
                   )}

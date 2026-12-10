@@ -1,4 +1,5 @@
 import type { Delivery, Order, VehicleType } from "./types";
+import { productSpokenValue, spokenMessage, type SpokenPhrase } from "./spoken";
 
 /** Ligne renvoyée par la fonction SQL available_missions (sans GPS ni identité de l'acheteur). */
 export interface AvailableMissionRow {
@@ -34,12 +35,37 @@ export function missionFromRow(row: AvailableMissionRow): Delivery {
   };
 }
 
-export type DriverErrorKey = "vehicleMissing" | "vehicleTooSmall" | "driverMissionTaken" | "driverActionFailed";
+export type DriverErrorKey =
+  | "vehicleMissing"
+  | "vehicleTooSmall"
+  | "driverTooManyMissions"
+  | "driverMissionTaken"
+  | "driverActionFailed";
 
 /** Erreur des fonctions SQL → clé de message simple (jamais le texte technique de la base). */
 export function rpcErrorKey(error: { message?: string; hint?: string | null }): DriverErrorKey {
   if (error.hint === "vehicle_missing") return "vehicleMissing";
   if (error.hint === "vehicle_too_small") return "vehicleTooSmall";
+  if (error.hint === "too_many_missions") return "driverTooManyMissions";
   if (error.message?.includes("plus disponible")) return "driverMissionTaken";
   return "driverActionFailed";
+}
+
+/** Phrase qui résume une mission : produit, poids, frais (nombres arrondis pour être dits en wolof). */
+export function missionPhrase(delivery: Delivery, locale: "fr" | "wo"): SpokenPhrase {
+  const order = delivery.order;
+  const nom = productSpokenValue(order?.product?.nom ?? "", locale);
+  // Arrondi au kilo pour être dit en wolof ; sous 1 kg on garde la valeur (affichée, pas de clips).
+  const quantite = Number(order?.quantite ?? 0);
+  const poids = quantite >= 1 ? Math.round(quantite) : quantite;
+  const frais = Number(order?.frais_livraison_xof ?? 0);
+  return frais > 0
+    ? spokenMessage(locale, "driverMissionSay", { nom, poids, frais: { price: Math.round(frais) } })
+    : spokenMessage(locale, "driverMissionSayNoFee", { nom, poids });
+}
+
+/** Numéro utilisable dans un lien tel: (chiffres et + initial seulement). */
+export function telHref(phone: string | null | undefined): string | null {
+  const cleaned = (phone ?? "").replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
+  return cleaned.replace(/\D/g, "").length >= 7 ? `tel:${cleaned}` : null;
 }

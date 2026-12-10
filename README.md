@@ -103,8 +103,8 @@ crée aucune donnée réelle. Pour revenir au mode connecté normal, utilisez
    `supabase/migrations/20261107190000_secure_marketplace_writes.sql`.
 
    Dans les deux cas, exécutez ensuite, dans l'ordre, les migrations suivantes de
-   `supabase/migrations/` (`20261107191000`, `20261210120000`, `20261210150000`) :
-   la dernière crée le véhicule du livreur, sans lequel l'écran livreur ne fonctionne pas.
+   `supabase/migrations/` (`20261107191000`, `20261210120000`, `20261210150000`, `20261210170000`, `20261210180000`) :
+   `20261210150000` crée le véhicule du livreur, sans lequel l'écran livreur ne fonctionne pas.
 
 3. Dans **Authentication > Providers**, activez Email
 
@@ -202,6 +202,7 @@ bana-bana/
 | `NEXT_PUBLIC_SUPABASE_URL` | Frontend | URL projet Supabase |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Frontend | Clé publique anon |
 | `NEXT_PUBLIC_API_URL` | Frontend | URL API FastAPI |
+| `NEXT_PUBLIC_FIELD_TEST` | Frontend | `1` uniquement pour le test terrain : mesures pseudonymes des participants inscrits (`docs/TEST_TERRAIN.md`) |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Backend | Obligatoires : vérification des sessions sur les routes IA |
 | `SUPABASE_SERVICE_KEY` | Backend | Secrète : création de commandes |
 | `GOOGLE_GEMINI_API_KEY` | Backend | Photo et extraction de produit (sans clé : mode démo signalé) |

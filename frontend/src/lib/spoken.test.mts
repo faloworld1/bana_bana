@@ -31,6 +31,8 @@ test("tous les clips d'une phrase dite sont dans le catalogue", () => {
     nom: productSpokenValue("Tomates", "wo"),
     quantite: 1250,
     prix: { price: 800 },
+    poids: 120,
+    frais: { price: 3500 },
     champs: { labels: ["spokenQuantity", "spokenPrice"] },
   };
   for (const key of SPOKEN_KEYS) {
