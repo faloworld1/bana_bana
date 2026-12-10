@@ -30,7 +30,7 @@ cd frontend
 npm run dev
 npm run lint
 npm run build
-npm test            # node --test (lib/*.test.mts)
+npm test            # node --test (src/**/*.test.mts, Node ≥ 22.18)
 npm run audio:manifest  # après ajout de clips wolof
 ```
 
