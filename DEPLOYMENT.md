@@ -5,16 +5,24 @@ Frontend (Vercel):
 - Définir les variables d'environnement: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_API_URL`.
 
 Backend (Render):
-- Déployer le dossier `backend/` via `render.yaml`.
-- Variables: `GOOGLE_GEMINI_API_KEY` (optionnel), `SUPABASE_SERVICE_KEY`, `SUPABASE_URL`.
+- À la racine du dépôt, créer un Blueprint Render avec `render.yaml`. Le service utilise `backend/` comme racine, installe `backend/requirements.txt` et démarre Uvicorn sur le port fourni par Render.
+- Renseigner `FRONTEND_URL` avec l'origine de l'application Vercel pour CORS. `GOOGLE_GEMINI_API_KEY` est facultative; sans clé, l'identification reste en mode démo.
+- Le contrôle de santé est disponible sur `/api/v1/health`; `/api/health` reste disponible pour compatibilité.
+- L'extraction texte des annonces est disponible sur `POST /api/voice/parse-product`. Elle utilise Gemini quand `GOOGLE_GEMINI_API_KEY` est configurée et un parseur de démonstration limité sinon.
+- Le calcul de livraison et la création de commande utilisent `POST /api/v1/orders`; ils requièrent un JWT Supabase, les clés serveur Supabase et `GOOGLE_MAPS_API_KEY`. Google reçoit uniquement les coordonnées GPS, jamais l’adresse texte.
+- `PAYMENT_MODE=demo` active uniquement la simulation locale du séquestre et des crédits après OTP. Render force `PAYMENT_MODE=disabled`; les paiements et versements Wave/Orange Money réels ne sont pas encore intégrés.
+- `SUPABASE_URL` et `SUPABASE_ANON_KEY` sont **obligatoires** : les routes IA (`/api/vision`, `/api/speech`, `/api/voice`) vérifient le jeton Supabase de l'utilisateur et répondent 503 si elles manquent. `SUPABASE_SERVICE_KEY` est requise par les commandes (`/api/v1/orders`) ; elle reste secrète, uniquement dans Render.
+- Routes IA : réservées aux agriculteurs et livreurs connectés, limitées à `AI_RATE_LIMIT_PER_HOUR` appels par heure et par personne (30 par défaut). Le modèle Gemini se choisit avec `GEMINI_MODEL`.
+- Voix : `ASR_PROVIDER_FR` (Render : `gemini`, utilisé seulement si la reconnaissance vocale du navigateur manque) et `ASR_PROVIDER_WO` choisissent le fournisseur de transcription par langue. Le wolof reste à `none` (réponse 503 explicite, l'interface propose la photo et les images) tant que le banc d'essai de `docs/PLAN_IA_AGRICULTEUR.md` (phase 1) n'a pas désigné un fournisseur.
 
 Supabase:
-- Importer les fichiers SQL depuis le dossier `supabase/` (exécuter `bana_bana_schema.sql` en premier).
+- Pour un nouveau projet, exécuter dans l'ordre `schema.sql`, `storage.sql`, `triggers.sql` et `realtime.sql`.
+- Pour une base existante, exécuter `supabase/migrations/20261107190000_secure_marketplace_writes.sql` sans relancer les scripts de création.
 - Configurer Storage pour les images.
 
 IA et reconnaissance vocale:
 - Gemini Vision: configurez `GOOGLE_GEMINI_API_KEY` ou utilisez un mode démo sur le backend.
-- Whisper (reconnaissance vocale Wolof): exécuter localement un service Python (FastAPI) qui appelle Whisper (open-source) pour traiter les enregistrements audio compressés.
+- Reconnaissance vocale : `backend/app/ai/asr.py`, un fournisseur par langue. Whisper (local, optionnel) ne gère que le français et ne tient pas dans l'offre gratuite de Render : en production, `ASR_PROVIDER_FR=gemini`. Le wolof attend le résultat du banc d'essai (`ASR_PROVIDER_WO=none`).
 
 Contraintes mobiles / PWA:
 - Activer PWA dans Next.js (manifest, service worker).
@@ -22,4 +30,4 @@ Contraintes mobiles / PWA:
 
 Notes:
 - Tous les composants visuels pour l'agriculteur doivent être en Wolof; les autres en Français.
-- Le fichier `supabase/bana_bana_schema.sql` contient le schéma initial des tables.
+- `supabase/schema.sql` est le schéma canonique des tables et des politiques RLS.

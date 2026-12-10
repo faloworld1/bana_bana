@@ -75,6 +75,16 @@ CREATE TABLE public.deliveries (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Code confidentiel, lisible uniquement par l'acheteur de la commande.
+CREATE TABLE public.delivery_codes (
+  order_id UUID PRIMARY KEY REFERENCES public.orders(id) ON DELETE CASCADE,
+  acheteur_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  code CHAR(4) NOT NULL CHECK (code ~ '^[0-9]{4}$'),
+  failed_attempts SMALLINT NOT NULL DEFAULT 0 CHECK (failed_attempts BETWEEN 0 AND 5),
+  blocked_until TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- Table messages
 CREATE TABLE public.messages (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -136,14 +146,14 @@ BEGIN
   INSERT INTO public.users (id, role, nom, telephone, commune)
   VALUES (
     NEW.id,
-    COALESCE((NEW.raw_user_meta_data->>'role')::user_role, 'acheteur'),
+    COALESCE((NEW.raw_user_meta_data->>'role')::public.user_role, 'acheteur'),
     COALESCE(NEW.raw_user_meta_data->>'nom', NEW.email),
     NEW.raw_user_meta_data->>'telephone',
     NEW.raw_user_meta_data->>'commune'
   );
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '';
 
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
@@ -154,29 +164,70 @@ ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.deliveries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.delivery_codes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ratings ENABLE ROW LEVEL SECURITY;
 
+REVOKE INSERT, UPDATE, DELETE ON TABLE public.orders FROM PUBLIC, anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON TABLE public.deliveries FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.delivery_codes FROM PUBLIC, anon, authenticated;
+GRANT SELECT (order_id, code, created_at)
+  ON TABLE public.delivery_codes TO authenticated;
+
+-- Public profile fields are readable; contact details stay private.
+REVOKE ALL ON TABLE public.users FROM PUBLIC, anon, authenticated;
+GRANT SELECT (id, role, nom, commune, avatar_url, note_moyenne, nombre_notes, created_at, updated_at)
+  ON TABLE public.users TO anon, authenticated;
+GRANT UPDATE (nom, telephone, commune, avatar_url)
+  ON TABLE public.users TO authenticated;
+
 -- Policies users
-CREATE POLICY "Users can view all profiles"
+CREATE POLICY "Users can view public profile fields"
   ON public.users FOR SELECT USING (true);
 
 CREATE POLICY "Users can update own profile"
   ON public.users FOR UPDATE USING (auth.uid() = id);
 
 -- Policies products
-CREATE POLICY "Anyone can view available products"
+CREATE POLICY "Anyone can view products"
   ON public.products FOR SELECT USING (true);
 
 CREATE POLICY "Agriculteurs can insert own products"
   ON public.products FOR INSERT
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (
+    auth.uid() = user_id
+    AND EXISTS (
+      SELECT 1 FROM public.users u
+      WHERE u.id = auth.uid() AND u.role = 'agriculteur'
+    )
+  );
 
 CREATE POLICY "Agriculteurs can update own products"
-  ON public.products FOR UPDATE USING (auth.uid() = user_id);
+  ON public.products FOR UPDATE
+  USING (
+    auth.uid() = user_id
+    AND EXISTS (
+      SELECT 1 FROM public.users u
+      WHERE u.id = auth.uid() AND u.role = 'agriculteur'
+    )
+  )
+  WITH CHECK (
+    auth.uid() = user_id
+    AND EXISTS (
+      SELECT 1 FROM public.users u
+      WHERE u.id = auth.uid() AND u.role = 'agriculteur'
+    )
+  );
 
 CREATE POLICY "Agriculteurs can delete own products"
-  ON public.products FOR DELETE USING (auth.uid() = user_id);
+  ON public.products FOR DELETE
+  USING (
+    auth.uid() = user_id
+    AND EXISTS (
+      SELECT 1 FROM public.users u
+      WHERE u.id = auth.uid() AND u.role = 'agriculteur'
+    )
+  );
 
 -- Policies orders
 CREATE POLICY "Users can view own orders"
@@ -185,25 +236,23 @@ CREATE POLICY "Users can view own orders"
     SELECT user_id FROM public.products WHERE id = product_id
   ));
 
-CREATE POLICY "Acheteurs can create orders"
-  ON public.orders FOR INSERT
-  WITH CHECK (auth.uid() = acheteur_id);
-
-CREATE POLICY "Order parties can update orders"
-  ON public.orders FOR UPDATE
-  USING (auth.uid() = acheteur_id OR auth.uid() IN (
-    SELECT user_id FROM public.products WHERE id = product_id
-  ));
-
 -- Policies deliveries
 CREATE POLICY "Livreurs can view available deliveries"
-  ON public.deliveries FOR SELECT USING (true);
-
-CREATE POLICY "Livreurs can accept deliveries"
-  ON public.deliveries FOR UPDATE
+  ON public.deliveries FOR SELECT
   USING (
-    statut = 'disponible' OR livreur_id = auth.uid()
+    livreur_id = auth.uid()
+    OR (
+      statut = 'disponible'
+      AND EXISTS (
+        SELECT 1 FROM public.users u
+        WHERE u.id = auth.uid() AND u.role = 'livreur'
+      )
+    )
   );
+
+CREATE POLICY "Buyers can view their delivery codes"
+  ON public.delivery_codes FOR SELECT
+  USING (auth.uid() = acheteur_id);
 
 -- Policies messages
 CREATE POLICY "Users can view own messages"
@@ -222,9 +271,24 @@ CREATE POLICY "Receivers can mark messages read"
 CREATE POLICY "Anyone can view ratings"
   ON public.ratings FOR SELECT USING (true);
 
-CREATE POLICY "Acheteurs can rate after order"
+CREATE POLICY "Acheteurs can rate delivered orders"
   ON public.ratings FOR INSERT
-  WITH CHECK (auth.uid() = acheteur_id);
+  WITH CHECK (
+    auth.uid() = acheteur_id
+    AND EXISTS (
+      SELECT 1 FROM public.users u
+      WHERE u.id = auth.uid() AND u.role = 'acheteur'
+    )
+    AND EXISTS (
+      SELECT 1
+      FROM public.orders o
+      JOIN public.products p ON p.id = o.product_id
+      WHERE o.id = order_id
+        AND o.acheteur_id = auth.uid()
+        AND o.statut = 'livree'
+        AND p.user_id = vendeur_id
+    )
+  );
 
 -- Storage bucket (à créer manuellement dans Supabase Dashboard)
 -- Nom: product-photos

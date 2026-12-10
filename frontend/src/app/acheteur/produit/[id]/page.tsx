@@ -9,9 +9,15 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Product } from "@/lib/types";
 import { FR } from "@/lib/i18n";
+import { getAppMessages } from "@/lib/i18n";
+import { useLocale } from "@/contexts/LocaleContext";
+import { getBrowserLocation, GpsCoordinates } from "@/lib/location";
+import { createMarketplaceOrder, CreatedOrder } from "@/lib/api";
 
 export default function ProduitPage({ params }: { params: { id: string } }) {
   const { profile } = useAuth();
+  const { locale } = useLocale();
+  const messages = getAppMessages(locale);
   const router = useRouter();
   const [product, setProduct] = useState<Product | null>(null);
   const [quantite, setQuantite] = useState("1");
@@ -19,13 +25,16 @@ export default function ProduitPage({ params }: { params: { id: string } }) {
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [deliveryLocation, setDeliveryLocation] = useState<GpsCoordinates | null>(null);
+  const [capturingGps, setCapturingGps] = useState(false);
+  const [createdOrder, setCreatedOrder] = useState<CreatedOrder | null>(null);
 
   useEffect(() => {
     const load = async () => {
       const supabase = createClient();
       const { data } = await supabase
         .from("products")
-        .select("*, vendeur:users!products_user_id_fkey(*)")
+        .select("*, vendeur:users!products_user_id_fkey(id, nom, note_moyenne)")
         .eq("id", params.id)
         .single();
       setProduct(data as Product);
@@ -36,28 +45,43 @@ export default function ProduitPage({ params }: { params: { id: string } }) {
   const order = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!profile || !product) return;
+    if (!deliveryLocation) {
+      setError(messages.gpsUnavailable);
+      return;
+    }
     setLoading(true);
     setError("");
     const qty = parseFloat(quantite);
-    const prixTotal = qty * product.prix_kg;
     const supabase = createClient();
-
-    const { error: err } = await supabase.from("orders").insert({
-      product_id: product.id,
-      acheteur_id: profile.id,
-      quantite: qty,
-      prix_total: prixTotal,
-      adresse_livraison: adresse,
-      notes: notes || null,
-      statut: "en_attente",
-    });
-
-    if (err) {
-      setError(err.message);
+    try {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!session) throw new Error("Reconnectez-vous pour passer commande.");
+      const created = await createMarketplaceOrder(session.access_token, {
+        product_id: product.id,
+        quantite: qty,
+        adresse_livraison: adresse,
+        notes: notes || null,
+        delivery_location: deliveryLocation,
+      });
+      setCreatedOrder(created);
+    } catch (orderError) {
+      setError(orderError instanceof Error ? orderError.message : "Commande impossible.");
+    } finally {
       setLoading(false);
-      return;
     }
-    router.push("/acheteur/commandes");
+  };
+
+  const captureGps = async () => {
+    setCapturingGps(true);
+    setError("");
+    const result = await getBrowserLocation();
+    if (result.ok) {
+      setDeliveryLocation(result.coordinates);
+    } else {
+      setError(messages.gpsUnavailable);
+    }
+    setCapturingGps(false);
   };
 
   if (!product) {
@@ -100,7 +124,29 @@ export default function ProduitPage({ params }: { params: { id: string } }) {
               </div>
             )}
 
-            <form onSubmit={order} className="space-y-3">
+            {createdOrder ? (
+              <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm" aria-live="polite">
+                <h2 className="text-lg font-bold text-bana-green">Commande créée — paiement en attente</h2>
+                <p>Produits : {createdOrder.montant_produits.toLocaleString()} CFA</p>
+                <p>
+                  Livraison : {createdOrder.frais_livraison_xof.toLocaleString()} CFA
+                  {" "}({(createdOrder.distance_livraison_m / 1000).toFixed(1)} km)
+                </p>
+                <p className="text-lg font-bold">
+                  Total : {createdOrder.prix_total.toLocaleString()} CFA
+                </p>
+                <p className="text-sm text-amber-700">
+                  Paiement simulé uniquement : aucun transfert d’argent réel.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => router.push("/acheteur/commandes")}
+                  className="min-h-16 w-full rounded-xl bg-bana-orange py-3 font-bold text-white"
+                >
+                  Aller à mes commandes pour simuler le paiement
+                </button>
+              </section>
+            ) : <form onSubmit={order} className="space-y-3">
               {error && (
                 <div className="bg-red-50 text-red-700 px-3 py-2 rounded-lg text-sm">{error}</div>
               )}
@@ -127,6 +173,17 @@ export default function ProduitPage({ params }: { params: { id: string } }) {
                   placeholder="Adresse à Dakar..."
                 />
               </div>
+              <section className="rounded-xl bg-white p-3" aria-live="polite">
+                <p className="mb-2 text-sm text-gray-600">{messages.gpsHint}</p>
+                <button
+                  type="button"
+                  onClick={captureGps}
+                  disabled={capturingGps}
+                  className="min-h-16 w-full rounded-xl bg-bana-green px-3 font-bold text-white disabled:opacity-60"
+                >
+                  📍 {capturingGps ? messages.loading : deliveryLocation ? messages.gpsCaptured : messages.captureGps}
+                </button>
+              </section>
               <div>
                 <label className="text-sm font-medium">{FR.notes}</label>
                 <textarea
@@ -137,16 +194,19 @@ export default function ProduitPage({ params }: { params: { id: string } }) {
                 />
               </div>
               <p className="font-bold text-lg">
-                Total : {(parseFloat(quantite || "0") * product.prix_kg).toLocaleString()} CFA
+                Produits : {(parseFloat(quantite || "0") * product.prix_kg).toLocaleString()} CFA
+              </p>
+              <p className="text-sm text-gray-600">
+                Livraison : 500 CFA + 100 CFA/km + 100 CFA/kg. Calculée par Google Maps à partir du GPS; l’adresse texte n’est pas envoyée.
               </p>
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || !deliveryLocation}
                 className="w-full bg-bana-orange text-white py-4 rounded-xl font-bold disabled:opacity-50"
               >
-                {loading ? "..." : FR.confirmOrder}
+                {loading ? messages.loading : FR.confirmOrder}
               </button>
-            </form>
+            </form>}
           </div>
         </main>
         <RoleNav />

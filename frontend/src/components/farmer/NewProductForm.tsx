@@ -1,26 +1,74 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { compressImage, identifyProduct, transcribeAudio } from "@/lib/api";
-import { WOLOF } from "@/lib/i18n";
+import { useEffect, useRef, useState } from "react";
+import {
+  compressImage,
+  getPriceHint,
+  getSpeechCapabilities,
+  identifyProduct,
+  parseProductDescription,
+  PriceHint,
+  SpeechCapabilities,
+  transcribeAudio,
+} from "@/lib/api";
+import { fillMessage, formatPriceCfa, getAppMessages } from "@/lib/i18n";
+import { aiErrorText, voiceCaptureText } from "@/lib/aiErrors";
+import ConfirmBar from "@/components/voice/ConfirmBar";
+import NumberStepper from "@/components/farmer/NumberStepper";
+import { takePrefill } from "@/lib/productPrefill";
+import VoiceButton from "@/components/voice/VoiceButton";
+import { speak } from "@/components/voice/speak";
+import { useVoiceCapture, VoiceCapture } from "@/components/voice/useVoiceCapture";
 import { VisionResult } from "@/lib/types";
 import { PRODUCT_CATEGORIES } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
+import { useLocale } from "@/contexts/LocaleContext";
+import { getBrowserLocation, GpsCoordinates } from "@/lib/location";
+
+const priceKey = (nom: string, categorie: string) => `${nom.trim().toLowerCase()}|${categorie}`;
+
+const QUALITY_ICONS = { bonne: "🟢", moyenne: "🟡", faible: "🔴" } as const;
+const RIPENESS_ICONS = { vert: "🟩", mur: "✅", trop_mur: "🟫" } as const;
+
+/** En dessous de ce seuil, la suggestion de la photo n'est pas proposée. */
+const MIN_PHOTO_CONFIDENCE = 0.5;
+
+// « name » est le nom enregistré en base (stable, sert aussi au prix indicatif) ;
+// « wolof » n'est qu'un libellé d'affichage, à faire relire par un locuteur natif.
+const QUICK_PRODUCTS = [
+  { name: "Tomate", wolof: "Tamaate", icon: "🍅", category: "legumes" },
+  { name: "Oignon", wolof: "Soble", icon: "🧅", category: "legumes" },
+  { name: "Piment", wolof: "Kaani", icon: "🌶️", category: "epices" },
+  { name: "Pomme de terre", wolof: "Pombiteer", icon: "🥔", category: "tubercules" },
+  { name: "Mangue", wolof: "Mango", icon: "🥭", category: "fruits" },
+  { name: "Riz", wolof: "Ceeb", icon: "🌾", category: "cereales" },
+];
 
 export default function NewProductForm() {
   const { profile } = useAuth();
+  const { locale } = useLocale();
+  const messages = getAppMessages(locale);
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [identifying, setIdentifying] = useState(false);
-  const [recording, setRecording] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  const [notice, setNotice] = useState("");
+  const [vision, setVision] = useState<VisionResult | null>(null);
+  // Le prix indicatif garde le produit pour lequel il a été demandé : il n'est montré que pour ce produit.
+  const [priceHint, setPriceHint] = useState<(PriceHint & { pour: string }) | null>(null);
+  const priceRequest = useRef(0);
+  const errorRef = useRef<HTMLDivElement>(null);
+  const [speechCaps, setSpeechCaps] = useState<SpeechCapabilities | null>(null);
+  const [photoConfirmation, setPhotoConfirmation] = useState(false);
+  const [voiceReview, setVoiceReview] = useState("");
+  const [parsingVoice, setParsingVoice] = useState(false);
+  const [gpsCoordinates, setGpsCoordinates] = useState<GpsCoordinates | null>(null);
+  const [capturingGps, setCapturingGps] = useState(false);
 
   const [form, setForm] = useState({
     nom: "",
@@ -31,60 +79,245 @@ export default function NewProductForm() {
     commune: profile?.commune || "",
   });
 
+  useEffect(() => {
+    const prefill = takePrefill();
+    if (!prefill) return;
+    setForm((current) => ({
+      ...current,
+      nom: prefill.nom || current.nom,
+      categorie: prefill.categorie || current.categorie,
+      quantite: prefill.quantite_kg ? String(prefill.quantite_kg) : current.quantite,
+      prix_kg: prefill.prix_cfa_kg ? String(prefill.prix_cfa_kg) : current.prix_kg,
+    }));
+    setVoiceReview(messages.voiceReview);
+    // Lecture unique au montage : le pré-remplissage est consommé.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    getSpeechCapabilities()
+      .then((caps) => {
+        if (active) setSpeechCaps(caps);
+      })
+      .catch(() => {
+        // Capacités inconnues : on tentera l'enregistrement et on traduira l'erreur éventuelle.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  /** Message traduit selon le statut renvoyé par l'API (réseau, session, limite, service). */
+  const aiErrorMessage = (err: unknown, fallback: string, voiceRequest = false) =>
+    aiErrorText(err, messages, { locale, fallback, voice: voiceRequest });
+
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [error]);
+
+  /** Prix indicatif calculé sur les annonces récentes ; facultatif, donc silencieux en cas d'échec. */
+  const loadPriceHint = async (nom: string, categorie: string) => {
+    const request = ++priceRequest.current;
+    setPriceHint(null);
+    if (nom.trim().length < 2) return;
+    try {
+      const hint = await getPriceHint(nom, categorie);
+      // Une réponse arrivée après un changement de produit est ignorée.
+      if (request !== priceRequest.current) return;
+      setPriceHint(hint.disponible ? { ...hint, pour: priceKey(nom, categorie) } : null);
+    } catch {
+      if (request === priceRequest.current) setPriceHint(null);
+    }
+  };
+  const currentPriceHint = priceHint?.pour === priceKey(form.nom, form.categorie) ? priceHint : null;
+
+  const productLabel = (result: VisionResult) =>
+    locale === "wo" ? result.nom_wolof || result.nom : result.nom;
+
+  const acceptPhotoSuggestion = () => {
+    setPhotoConfirmation(false);
+    if (!vision) return;
+    void loadPriceHint(vision.nom, vision.categorie);
+    speak(fillMessage(messages.photoQuestion, { nom: productLabel(vision) }), locale);
+  };
+
+  const rejectPhotoSuggestion = () => {
+    setPhotoConfirmation(false);
+    setVision(null);
+    setForm((current) => ({ ...current, nom: "" }));
+  };
+
+  useEffect(() => {
+    if (!preview) return;
+    return () => URL.revokeObjectURL(preview);
+  }, [preview]);
+
   const handlePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setPhoto(file);
     setPreview(URL.createObjectURL(file));
+    setPhotoConfirmation(false);
     setIdentifying(true);
     setError("");
+    setNotice("");
+    setVoiceReview("");
+    setVision(null);
+    setPriceHint(null);
     try {
       const compressed = await compressImage(file);
       const compressedFile = new File([compressed], "photo.jpg", { type: "image/jpeg" });
       const result: VisionResult = await identifyProduct(compressedFile);
+      if ((result.confiance ?? 0) < MIN_PHOTO_CONFIDENCE) {
+        setNotice(messages.photoNotRecognized);
+        return;
+      }
+      setVision(result);
       setForm((f) => ({
         ...f,
-        nom: result.nom_wolof || result.nom,
+        // Nom de référence en français en base (recherche, prix indicatif) ; le wolof est affiché.
+        nom: result.nom,
         categorie: result.categorie,
       }));
-    } catch {
-      setError("Identification échouée — remplissez manuellement");
+      if (result.demo) setNotice(messages.aiDemoNotice);
+      setPhotoConfirmation(true);
+    } catch (identifyError) {
+      setError(aiErrorMessage(identifyError, messages.photoNotRecognized));
     } finally {
       setIdentifying(false);
     }
   };
 
-  const startVoice = async () => {
+  const applyVoiceTranscript = async (transcript: string) => {
+    const text = transcript.trim();
+    if (!text) {
+      setError(messages.voiceNotHeard);
+      return;
+    }
+
+    setParsingVoice(true);
+    setError("");
+    setVoiceReview("");
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = recorder;
-      chunksRef.current = [];
-      recorder.ondataavailable = (e) => chunksRef.current.push(e.data);
-      recorder.onstop = async () => {
-        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
-        stream.getTracks().forEach((t) => t.stop());
-        try {
-          const { texte } = await transcribeAudio(blob);
-          if (texte) setForm((f) => ({ ...f, nom: texte }));
-        } catch {
-          setError("Reconnaissance vocale indisponible");
-        }
-        setRecording(false);
-      };
-      recorder.start();
-      setRecording(true);
-    } catch {
-      setError("Microphone non accessible");
+      const parsed = await parseProductDescription(text, locale);
+      setNotice(parsed.demo ? messages.aiDemoNotice : "");
+      setForm((current) => ({
+        ...current,
+        nom: parsed.nom || current.nom,
+        categorie: parsed.categorie || current.categorie,
+        quantite: parsed.quantite_kg === null ? current.quantite : String(parsed.quantite_kg),
+        prix_kg: parsed.prix_cfa_kg === null ? current.prix_kg : String(parsed.prix_cfa_kg),
+      }));
+
+      const summary = [
+        parsed.nom,
+        parsed.quantite_kg !== null ? `${messages.quantity}: ${parsed.quantite_kg}` : "",
+        parsed.prix_cfa_kg !== null ? `${messages.price}: ${formatPriceCfa(parsed.prix_cfa_kg, locale)}` : "",
+        messages.voiceReview,
+      ].filter(Boolean).join(". ");
+      setVoiceReview(summary);
+      if (parsed.prix_cfa_kg === null && parsed.nom) {
+        void loadPriceHint(parsed.nom, parsed.categorie || form.categorie);
+      }
+
+      speak(summary, locale);
+    } catch (parseError) {
+      setError(aiErrorMessage(parseError, messages.voiceUnavailable));
+    } finally {
+      setParsingVoice(false);
     }
   };
 
-  const stopVoice = () => mediaRecorderRef.current?.stop();
+  const handleVoiceCapture = async (capture: VoiceCapture) => {
+    if (capture.kind === "text") {
+      await applyVoiceTranscript(capture.text);
+      return;
+    }
+    setParsingVoice(true);
+    try {
+      const { texte } = await transcribeAudio(capture.blob, locale);
+      await applyVoiceTranscript(texte);
+    } catch (voiceError) {
+      setError(aiErrorMessage(voiceError, messages.voiceUnavailable, true));
+    } finally {
+      setParsingVoice(false);
+    }
+  };
+
+  const voice = useVoiceCapture({
+    locale,
+    onCapture: (capture) => void handleVoiceCapture(capture),
+    onError: (reason) => setError(voiceCaptureText(reason, messages)),
+  });
+
+  // En wolof, pas de micro tant que le serveur ne sait pas transcrire (ou qu'on ne le sait pas).
+  const voiceAvailable = locale !== "wo" || speechCaps?.wo === true;
+
+  const startVoice = () => {
+    setError("");
+    setVoiceReview("");
+    if (!voiceAvailable) {
+      setError(messages.voiceWolofSoon);
+      return;
+    }
+    void voice.start();
+  };
+
+  const selectQuickProduct = (product: (typeof QUICK_PRODUCTS)[number]) => {
+    setForm((current) => ({
+      ...current,
+      nom: product.name,
+      categorie: product.category,
+      quantite: current.nom === product.name ? current.quantite : "",
+    }));
+    setPhotoConfirmation(false);
+    setNotice("");
+    void loadPriceHint(product.name, product.category);
+  };
+
+  const adjustQuickProduct = (
+    product: (typeof QUICK_PRODUCTS)[number],
+    adjustment: number
+  ) => {
+    setForm((current) => {
+      const currentQuantity =
+        current.nom === product.name ? Number(current.quantite) || 0 : 0;
+      const nextQuantity = Math.max(0, currentQuantity + adjustment);
+      return {
+        ...current,
+        nom: product.name,
+        categorie: product.category,
+        quantite: nextQuantity > 0 ? String(nextQuantity) : "",
+      };
+    });
+    setPhotoConfirmation(false);
+  };
+
+  const captureGps = async () => {
+    setCapturingGps(true);
+    setError("");
+    const result = await getBrowserLocation();
+    if (result.ok) {
+      setGpsCoordinates(result.coordinates);
+    } else {
+      setError(messages.gpsUnavailable);
+    }
+    setCapturingGps(false);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profile || !photo) {
-      setError("Jël nataal bi laaj!");
+    if (!profile || !form.nom.trim()) {
+      setError(messages.nameRequired);
+      return;
+    }
+    if (photoConfirmation) {
+      setError(messages.confirmPhotoFirst);
+      return;
+    }
+    if (!gpsCoordinates) {
+      setError(messages.gpsUnavailable);
       return;
     }
     setSubmitting(true);
@@ -92,17 +325,29 @@ export default function NewProductForm() {
     const supabase = createClient();
 
     try {
-      const compressed = await compressImage(photo);
-      const path = `${profile.id}/${Date.now()}.jpg`;
-      const { error: uploadErr } = await supabase.storage
-        .from("product-photos")
-        .upload(path, compressed, { contentType: "image/jpeg" });
+      let photoUrl: string | null = null;
+      if (photo) {
+        const compressed = await compressImage(photo);
+        const path = `${profile.id}/${Date.now()}.jpg`;
+        const { error: uploadErr } = await supabase.storage
+          .from("product-photos")
+          .upload(path, compressed, { contentType: "image/jpeg" });
+        if (uploadErr) throw uploadErr;
 
-      if (uploadErr) throw uploadErr;
+        photoUrl = supabase.storage.from("product-photos").getPublicUrl(path).data.publicUrl;
+      }
 
-      const { data: urlData } = supabase.storage
-        .from("product-photos")
-        .getPublicUrl(path);
+      const { error: locationError } = await supabase
+        .from("farmer_locations")
+        .upsert(
+          {
+            user_id: profile.id,
+            latitude: gpsCoordinates.latitude,
+            longitude: gpsCoordinates.longitude,
+          },
+          { onConflict: "user_id" }
+        );
+      if (locationError) throw locationError;
 
       const { error: insertErr } = await supabase.from("products").insert({
         user_id: profile.id,
@@ -112,14 +357,15 @@ export default function NewProductForm() {
         quantite: parseFloat(form.quantite),
         localisation: form.localisation,
         commune: form.commune,
-        photo_url: urlData.publicUrl,
+        photo_url: photoUrl,
         statut: "disponible",
       });
 
       if (insertErr) throw insertErr;
       router.push("/agriculteur");
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : WOLOF.error);
+    } catch {
+      // Jamais le message technique de Supabase : un message simple et traduit.
+      setError(navigator.onLine === false ? messages.networkOffline : messages.publishFailed);
     } finally {
       setSubmitting(false);
     }
@@ -127,8 +373,17 @@ export default function NewProductForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5 pb-24">
+      {notice && (
+        <div role="status" className="rounded-xl bg-amber-50 px-4 py-3 text-base font-semibold text-amber-900">
+          <span aria-hidden="true">⚠️ </span>
+          {notice}
+        </div>
+      )}
       {error && (
-        <div className="bg-red-50 text-red-700 px-4 py-3 rounded-xl text-sm">{error}</div>
+        <div ref={errorRef} role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-base font-semibold text-red-700">
+          <span aria-hidden="true">⛔ </span>
+          {error}
+        </div>
       )}
 
       <button
@@ -142,8 +397,8 @@ export default function NewProductForm() {
         ) : (
           <>
             <span className="text-5xl">📷</span>
-            <span className="text-lg font-bold text-bana-green">{WOLOF.takePhoto}</span>
-            <span className="text-sm text-gray-500">{WOLOF.photoHint}</span>
+            <span className="text-lg font-bold text-bana-green">{messages.takePhoto}</span>
+            <span className="text-sm text-gray-500">{messages.photoHint}</span>
           </>
         )}
       </button>
@@ -157,47 +412,145 @@ export default function NewProductForm() {
       />
 
       {identifying && (
-        <p className="text-center text-bana-green animate-pulse">{WOLOF.loading}</p>
+        <p className="text-center text-bana-green animate-pulse">{messages.loading}</p>
       )}
 
+      {photoConfirmation && (
+        <div role="group" aria-label={messages.photoSuggestion} className="rounded-2xl bg-white p-4 shadow-sm">
+          <p className="mb-3 text-center text-lg font-bold">
+            {messages.photoSuggestion} <span>{vision ? productLabel(vision) : form.nom}</span>
+          </p>
+          {vision && (vision.qualite || vision.maturite || vision.defauts.length > 0) && (
+            <div className="mb-3">
+              <p className="mb-2 text-base font-semibold text-gray-700">{messages.qualityLabel}</p>
+              <ul className="flex flex-wrap gap-2">
+                {vision.qualite && (
+                  <li className="rounded-full bg-bana-green/10 px-3 py-1 text-base font-semibold">
+                    <span aria-hidden="true">{QUALITY_ICONS[vision.qualite]} </span>
+                    {messages[`quality_${vision.qualite}`]}
+                  </li>
+                )}
+                {vision.maturite && (
+                  <li className="rounded-full bg-bana-green/10 px-3 py-1 text-base font-semibold">
+                    <span aria-hidden="true">{RIPENESS_ICONS[vision.maturite]} </span>
+                    {messages[`maturite_${vision.maturite}`]}
+                  </li>
+                )}
+                {vision.defauts.map((defect) => (
+                  <li key={defect} className="rounded-full bg-amber-50 px-3 py-1 text-base font-semibold text-amber-900">
+                    <span aria-hidden="true">⚠️ </span>
+                    {messages[`defaut_${defect}`]}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <ConfirmBar
+            onConfirm={acceptPhotoSuggestion}
+            onCancel={rejectPhotoSuggestion}
+            yesLabel={messages.yes}
+            noLabel={messages.no}
+          />
+        </div>
+      )}
+
+      <section aria-labelledby="quick-products-title" className="space-y-2">
+        <h2 id="quick-products-title" className="text-lg font-bold">{messages.selectProduct}</h2>
+        <div className="grid grid-cols-2 gap-3">
+          {QUICK_PRODUCTS.map((product) => {
+            const selected = form.nom === product.name;
+            const canDecrease = selected && Number(form.quantite) > 0;
+            return (
+              <div
+                key={product.name}
+                className={`rounded-2xl bg-white p-3 shadow-sm ${
+                  selected ? "ring-2 ring-bana-green" : ""
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => selectQuickProduct(product)}
+                  aria-pressed={selected}
+                  className="flex min-h-16 w-full flex-col items-center justify-center rounded-xl text-center font-semibold"
+                >
+                  <span aria-hidden="true" className="text-3xl">{product.icon}</span>
+                  <span>{locale === "wo" ? product.wolof : product.name}</span>
+                </button>
+                <div className="mt-2 flex justify-center gap-2">
+                  <button
+                    type="button"
+                    disabled={!canDecrease}
+                    onClick={() => adjustQuickProduct(product, -1)}
+                    aria-label={`${messages.decrease} ${locale === "wo" ? product.wolof : product.name}`}
+                    className="min-h-16 min-w-16 rounded-xl bg-gray-100 text-2xl font-bold disabled:opacity-40"
+                  >
+                    −
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => adjustQuickProduct(product, 1)}
+                    aria-label={`${messages.increase} ${locale === "wo" ? product.wolof : product.name}`}
+                    className="min-h-16 min-w-16 rounded-xl bg-bana-green text-2xl font-bold text-white"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       <div>
-        <label className="block text-lg font-bold mb-1">{WOLOF.productName}</label>
+        <label htmlFor="product-name" className="block text-lg font-bold mb-1">
+          {messages.productName}
+        </label>
         <div className="flex gap-2">
           <input
+            id="product-name"
             required
             value={form.nom}
             onChange={(e) => setForm((f) => ({ ...f, nom: e.target.value }))}
             className="flex-1 px-4 py-4 rounded-xl border-2 border-gray-200 text-lg focus:border-bana-green outline-none"
           />
-          <button
-            type="button"
-            onClick={recording ? stopVoice : startVoice}
-            className={`px-4 rounded-xl font-bold text-white ${
-              recording ? "bg-red-500 animate-pulse" : "bg-bana-orange"
-            }`}
-          >
-            🎤
-          </button>
+          {voiceAvailable && (
+            <VoiceButton
+              recording={voice.recording}
+              busy={parsingVoice}
+              onStart={startVoice}
+              onStop={voice.stop}
+              labelIdle={messages.voiceHint}
+              labelRecording={messages.stopListening}
+            />
+          )}
         </div>
-        <p className="text-xs text-gray-500 mt-1">{WOLOF.voiceConfirm}</p>
+        {voiceAvailable && <p className="mt-1 text-base text-gray-700">{messages.voiceHint}</p>}
+        {parsingVoice && <p role="status" className="mt-2 text-base text-bana-green">{messages.loading}</p>}
+        {voiceReview && <p role="status" className="mt-2 rounded-lg bg-bana-green/10 p-3 text-base">{voiceReview}</p>}
       </div>
 
       <div>
-        <label className="block text-lg font-bold mb-1">{WOLOF.category}</label>
+        <label htmlFor="product-category" className="block text-lg font-bold mb-1">
+          {messages.category}
+        </label>
         <select
+          id="product-category"
           value={form.categorie}
           onChange={(e) => setForm((f) => ({ ...f, categorie: e.target.value }))}
           className="w-full px-4 py-4 rounded-xl border-2 border-gray-200 text-lg bg-white"
         >
           {PRODUCT_CATEGORIES.map((c) => (
-            <option key={c.id} value={c.id}>{c.labelWolof} — {c.label}</option>
+            <option key={c.id} value={c.id}>{locale === "wo" ? c.labelWolof : c.label}</option>
           ))}
         </select>
       </div>
 
       <div>
-        <label className="block text-lg font-bold mb-1">{WOLOF.price}</label>
+        <label htmlFor="product-price" className="block text-lg font-bold mb-1">
+          {messages.price}
+        </label>
         <input
+          id="product-price"
           type="number"
           required
           min="1"
@@ -206,11 +559,49 @@ export default function NewProductForm() {
           className="w-full px-4 py-4 rounded-xl border-2 border-gray-200 text-lg"
           inputMode="numeric"
         />
+        {locale === "wo" && Number(form.prix_kg) > 0 && (
+          <p className="mt-1 text-base font-semibold text-gray-700">
+            {fillMessage(messages.priceInDerem, { derem: Math.round(Number(form.prix_kg) / 5) })}
+          </p>
+        )}
+        <NumberStepper
+          value={form.prix_kg}
+          onChange={(value) => setForm((f) => ({ ...f, prix_kg: value }))}
+          steps={[25, 100]}
+          decreaseLabel={messages.decrease}
+          increaseLabel={messages.increase}
+          unit="F"
+        />
+        {currentPriceHint && currentPriceHint.mediane !== null && currentPriceHint.bas !== null && currentPriceHint.haut !== null && (
+          <div className="mt-3 rounded-xl bg-white p-3 shadow-sm">
+            <p className="text-base font-semibold text-bana-green">
+              <span aria-hidden="true">📊 </span>
+              {messages.priceHintTitle}
+            </p>
+            <p className="mt-1 text-base text-gray-800">
+              {fillMessage(messages.priceHintRange, {
+                bas: formatPriceCfa(currentPriceHint.bas, locale),
+                haut: formatPriceCfa(currentPriceHint.haut, locale),
+                mediane: formatPriceCfa(currentPriceHint.mediane, locale),
+              })}
+            </p>
+            <button
+              type="button"
+              onClick={() => setForm((f) => ({ ...f, prix_kg: String(currentPriceHint.mediane) }))}
+              className="mt-2 min-h-14 w-full rounded-xl bg-bana-orange px-4 text-lg font-bold text-white"
+            >
+              {messages.priceHintUse}
+            </button>
+          </div>
+        )}
       </div>
 
       <div>
-        <label className="block text-lg font-bold mb-1">{WOLOF.quantity}</label>
+        <label htmlFor="product-quantity" className="block text-lg font-bold mb-1">
+          {messages.quantity}
+        </label>
         <input
+          id="product-quantity"
           type="number"
           required
           min="0.1"
@@ -220,11 +611,22 @@ export default function NewProductForm() {
           className="w-full px-4 py-4 rounded-xl border-2 border-gray-200 text-lg"
           inputMode="decimal"
         />
+        <NumberStepper
+          value={form.quantite}
+          onChange={(value) => setForm((f) => ({ ...f, quantite: value }))}
+          steps={[1, 10, 50]}
+          decreaseLabel={messages.decrease}
+          increaseLabel={messages.increase}
+          unit="kg"
+        />
       </div>
 
       <div>
-        <label className="block text-lg font-bold mb-1">{WOLOF.location}</label>
+        <label htmlFor="product-location" className="block text-lg font-bold mb-1">
+          {messages.location}
+        </label>
         <input
+          id="product-location"
           required
           value={form.localisation}
           onChange={(e) => setForm((f) => ({ ...f, localisation: e.target.value }))}
@@ -232,12 +634,24 @@ export default function NewProductForm() {
         />
       </div>
 
+      <section className="rounded-2xl bg-white p-4 shadow-sm" aria-live="polite">
+        <p className="mb-2 text-sm text-gray-600">{messages.gpsHint}</p>
+        <button
+          type="button"
+          onClick={captureGps}
+          disabled={capturingGps}
+          className="min-h-16 w-full rounded-xl bg-bana-green px-4 font-bold text-white disabled:opacity-60"
+        >
+          📍 {capturingGps ? messages.loading : gpsCoordinates ? messages.gpsCaptured : messages.captureGps}
+        </button>
+      </section>
+
       <button
         type="submit"
-        disabled={submitting || !photo}
+        disabled={submitting || identifying || photoConfirmation}
         className="w-full bg-bana-green text-white py-5 rounded-2xl text-xl font-bold disabled:opacity-50 active:scale-[0.98] transition-transform"
       >
-        {submitting ? WOLOF.loading : `✓ ${WOLOF.publish}`}
+        {submitting ? messages.loading : `✓ ${messages.publish}`}
       </button>
     </form>
   );

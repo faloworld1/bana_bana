@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { RoleCardConfig } from "@/lib/types";
+import { useLocale } from "@/contexts/LocaleContext";
+import { ROLE_MESSAGES } from "@/lib/i18n";
 
 interface RoleCardProps {
   config: RoleCardConfig;
@@ -80,6 +82,9 @@ const icons = {
 
 export default function RoleCard({ config }: RoleCardProps) {
   const Icon = icons[config.icon];
+  const { locale } = useLocale();
+  const roleKey = config.role === "agriculteur" ? "farmer" : config.role === "acheteur" ? "buyer" : "driver";
+  const copy = ROLE_MESSAGES[locale][roleKey];
   const isFarmer = config.role === "agriculteur";
 
   return (
@@ -90,8 +95,8 @@ export default function RoleCard({ config }: RoleCardProps) {
       <div className={`${config.color} px-6 py-5 text-white`}>
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium opacity-90">{config.subtitle}</p>
-            <h2 className="text-2xl font-bold mt-0.5">{config.title}</h2>
+            <p className="text-sm font-medium opacity-90">{copy.subtitle}</p>
+            <h2 className="text-2xl font-bold mt-0.5">{copy.title}</h2>
           </div>
           <div className="opacity-90 group-hover:scale-110 transition-transform">
             <Icon />
@@ -102,10 +107,10 @@ export default function RoleCard({ config }: RoleCardProps) {
         <p
           className={`text-gray-700 leading-relaxed ${isFarmer ? "text-lg" : "text-base"}`}
         >
-          {config.description}
+          {copy.description}
         </p>
         <span className="inline-flex items-center gap-2 mt-4 text-bana-green font-semibold group-hover:gap-3 transition-all">
-          {isFarmer ? "Demal →" : "Continuer →"}
+          {copy.action} →
         </span>
       </div>
     </Link>
