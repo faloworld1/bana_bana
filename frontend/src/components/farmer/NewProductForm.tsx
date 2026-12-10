@@ -17,10 +17,11 @@ import ConfirmBar from "@/components/voice/ConfirmBar";
 import NumberStepper from "@/components/farmer/NumberStepper";
 import { takePrefill } from "@/lib/productPrefill";
 import VoiceButton from "@/components/voice/VoiceButton";
-import { speak } from "@/components/voice/speak";
+import { say, speak } from "@/components/voice/speak";
+import { spokenMessage } from "@/lib/spoken";
 import { useVoiceCapture, VoiceCapture } from "@/components/voice/useVoiceCapture";
 import { VisionResult } from "@/lib/types";
-import { PRODUCT_CATEGORIES } from "@/lib/constants";
+import { PRODUCT_CATEGORIES, QUICK_PRODUCTS } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
@@ -35,16 +36,6 @@ const RIPENESS_ICONS = { vert: "🟩", mur: "✅", trop_mur: "🟫" } as const;
 /** En dessous de ce seuil, la suggestion de la photo n'est pas proposée. */
 const MIN_PHOTO_CONFIDENCE = 0.5;
 
-// « name » est le nom enregistré en base (stable, sert aussi au prix indicatif) ;
-// « wolof » n'est qu'un libellé d'affichage, à faire relire par un locuteur natif.
-const QUICK_PRODUCTS = [
-  { name: "Tomate", wolof: "Tamaate", icon: "🍅", category: "legumes" },
-  { name: "Oignon", wolof: "Soble", icon: "🧅", category: "legumes" },
-  { name: "Piment", wolof: "Kaani", icon: "🌶️", category: "epices" },
-  { name: "Pomme de terre", wolof: "Pombiteer", icon: "🥔", category: "tubercules" },
-  { name: "Mangue", wolof: "Mango", icon: "🥭", category: "fruits" },
-  { name: "Riz", wolof: "Ceeb", icon: "🌾", category: "cereales" },
-];
 
 export default function NewProductForm() {
   const { profile } = useAuth();
@@ -139,7 +130,10 @@ export default function NewProductForm() {
     setPhotoConfirmation(false);
     if (!vision) return;
     void loadPriceHint(vision.nom, vision.categorie);
-    speak(fillMessage(messages.photoQuestion, { nom: productLabel(vision) }), locale);
+    void say(
+      spokenMessage(locale, "photoQuestion", { nom: { product: vision.nom, label: productLabel(vision) } }),
+      locale
+    );
   };
 
   const rejectPhotoSuggestion = () => {

@@ -62,3 +62,14 @@ export const PRODUCT_CATEGORIES = [
   { id: "epices", label: "Épices", labelWolof: "Epice" },
   { id: "autres", label: "Autres", labelWolof: "Yeneen" },
 ];
+
+// « name » est le nom enregistré en base (stable, sert aussi au prix indicatif) ;
+// « wolof » n'est qu'un libellé d'affichage, à faire relire par un locuteur natif.
+export const QUICK_PRODUCTS = [
+  { name: "Tomate", wolof: "Tamaate", icon: "🍅", category: "legumes" },
+  { name: "Oignon", wolof: "Soble", icon: "🧅", category: "legumes" },
+  { name: "Piment", wolof: "Kaani", icon: "🌶️", category: "epices" },
+  { name: "Pomme de terre", wolof: "Pombiteer", icon: "🥔", category: "tubercules" },
+  { name: "Mangue", wolof: "Mango", icon: "🥭", category: "fruits" },
+  { name: "Riz", wolof: "Ceeb", icon: "🌾", category: "cereales" },
+] as const;

@@ -9,13 +9,15 @@ import {
   getSpeechCapabilities,
   SpeechCapabilities,
 } from "@/lib/api";
-import { fillMessage, formatPriceCfa, getAppMessages } from "@/lib/i18n";
+import { getAppMessages } from "@/lib/i18n";
 import { savePrefill } from "@/lib/productPrefill";
 import { aiErrorText, voiceCaptureText } from "@/lib/aiErrors";
 import { useLocale } from "@/contexts/LocaleContext";
 import ConfirmBar from "@/components/voice/ConfirmBar";
 import VoiceButton from "@/components/voice/VoiceButton";
-import { speak, stopSpeaking } from "@/components/voice/speak";
+import { say, stopSpeaking } from "@/components/voice/speak";
+import { spokenMessage, type SpokenPhrase } from "@/lib/spoken";
+import { QUICK_PRODUCTS } from "@/lib/constants";
 import { useVoiceCapture, VoiceCapture } from "@/components/voice/useVoiceCapture";
 
 const INTENT_ICONS: Record<AssistantReply["intention"], string> = {
@@ -62,37 +64,48 @@ export default function FarmerAssistant() {
   const errorMessage = (err: unknown) =>
     aiErrorText(err, messages, { locale, fallback: messages.assistantNotUnderstood, voice: true });
 
-  const describe = (answer: AssistantReply): string => {
+  /** Nom de produit : clip si c'est un produit courant connu, sinon texte libre (pas de clip). */
+  const productValue = (nom: string) => {
+    const known = QUICK_PRODUCTS.find(
+      (item) => [item.name, item.wolof].some((label) => label.toLowerCase() === nom.trim().toLowerCase())
+    );
+    return known ? { product: known.name, label: locale === "wo" ? known.wolof : known.name } : nom;
+  };
+
+  /** Phrase à afficher et à dire (clips wolof si enregistrés), toujours tirée de i18n.ts. */
+  const describe = (answer: AssistantReply): SpokenPhrase => {
     const product = answer.produit;
     switch (answer.intention) {
       case "publier_produit": {
-        if (!product?.nom) return messages.assistantSellWhat;
+        if (!product?.nom) return spokenMessage(locale, "assistantSellWhat");
         if (!answer.champs_manquants.length && product.quantite_kg && product.prix_cfa_kg) {
-          return fillMessage(messages.assistantPublish, {
-            nom: product.nom,
+          return spokenMessage(locale, "assistantPublish", {
+            nom: productValue(product.nom),
             quantite: product.quantite_kg,
-            prix: formatPriceCfa(product.prix_cfa_kg, locale),
+            prix: { price: product.prix_cfa_kg },
           });
         }
         // Libellés faits pour être dits (« le prix »), pas les libellés de champ (« Prix (CFA/kg) »).
-        const spoken = { nom: messages.spokenName, quantite_kg: messages.spokenQuantity, prix_cfa_kg: messages.spokenPrice };
-        const missing = answer.champs_manquants.map((field) => spoken[field]).join(", ");
-        return fillMessage(messages.assistantPublishPartial, { nom: product.nom, champs: missing });
+        const spoken = { nom: "spokenName", quantite_kg: "spokenQuantity", prix_cfa_kg: "spokenPrice" } as const;
+        return spokenMessage(locale, "assistantPublishPartial", {
+          nom: productValue(product.nom),
+          champs: { labels: answer.champs_manquants.map((field) => spoken[field]) },
+        });
       }
       case "modifier_stock":
-        return fillMessage(messages.assistantStock, { nom: product?.nom ?? "" });
+        return spokenMessage(locale, "assistantStock", { nom: productValue(product?.nom ?? "") });
       case "accepter_commande":
-        return messages.assistantAcceptOrder;
+        return spokenMessage(locale, "assistantAcceptOrder");
       case "refuser_commande":
-        return messages.assistantRefuseOrder;
+        return spokenMessage(locale, "assistantRefuseOrder");
       case "voir_commandes":
-        return messages.assistantOrders;
+        return spokenMessage(locale, "assistantOrders");
       case "voir_argent":
-        return messages.assistantMoney;
+        return spokenMessage(locale, "assistantMoney");
       case "aide":
-        return messages.assistantHelp;
+        return spokenMessage(locale, "assistantHelp");
       default:
-        return messages.assistantNotUnderstood;
+        return spokenMessage(locale, "assistantNotUnderstood");
     }
   };
 
@@ -107,10 +120,10 @@ export default function FarmerAssistant() {
   };
 
   const handleReply = (answer: AssistantReply) => {
-    const text = describe(answer);
+    const spokenPhrase = describe(answer);
     setReply(answer);
-    setPhrase(text);
-    speak(text, locale);
+    setPhrase(spokenPhrase.text);
+    void say(spokenPhrase, locale);
     if (!answer.besoin_confirmation) navigate(answer);
   };
 

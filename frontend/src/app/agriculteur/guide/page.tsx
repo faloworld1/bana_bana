@@ -6,20 +6,23 @@ import RequireAuth from "@/components/RequireAuth";
 import RoleNav, { RoleHeader } from "@/components/RoleNav";
 import { useLocale } from "@/contexts/LocaleContext";
 import { getAppMessages } from "@/lib/i18n";
-import { speak, stopSpeaking, useCanSpeak } from "@/components/voice/speak";
+import { say, stopSpeaking, useCanSay } from "@/components/voice/speak";
+import { spokenGuideStep } from "@/lib/spoken";
 
 export default function FarmerGuidePage() {
   const { locale } = useLocale();
   const router = useRouter();
   const messages = getAppMessages(locale);
   const [stepIndex, setStepIndex] = useState(0);
-  const speechAvailable = useCanSpeak(locale);
   const step = messages.guideSteps[stepIndex];
 
   useEffect(() => stopSpeaking, []);
 
+  const stepPhrase = spokenGuideStep(locale, stepIndex);
+  const speechAvailable = useCanSay(stepPhrase, locale);
+
   const speakStep = () => {
-    speak(`${step.title}. ${step.description}`, locale);
+    void say(stepPhrase, locale);
   };
 
   return (

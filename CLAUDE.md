@@ -30,6 +30,8 @@ cd frontend
 npm run dev
 npm run lint
 npm run build
+npm test            # node --test (lib/*.test.mts)
+npm run audio:manifest  # après ajout de clips wolof
 ```
 
 ## Règles du projet
@@ -50,6 +52,7 @@ npm run build
 - Gemini passe par `backend/app/ai/gemini.py` (SDK `google-genai`, modèle `GEMINI_MODEL`).
 - Les routes IA exigent un jeton Supabase d'agriculteur ou de livreur (`backend/app/auth.py`, limite `AI_RATE_LIMIT_PER_HOUR`).
 - Composants vocaux partagés (agriculteur, livreur) : `frontend/src/components/voice/`. Assistant : `backend/app/routers/assistant.py` + `components/farmer/FarmerAssistant.tsx` ; le serveur renvoie des intentions, l'interface compose les phrases depuis `i18n.ts`.
+- Voix de sortie wolof : clips préenregistrés dans `frontend/public/audio/wo/` (outil `/voix-wolof`, liste `manifest.json`) ; `say()` ne joue une phrase que si tous ses clips existent. Modifier un texte wolof de `i18n.ts` impose de réenregistrer ses clips.
 - Prix indicatif : `backend/app/routers/market.py` calcule médiane et fourchette sur les annonces de la plateforme (au moins 3) ; jamais un prix donné par l'IA.
 - Prix en wolof : on compte souvent en **dërëm** (1 dërëm = 5 francs CFA). Toute extraction ou relecture de prix doit en tenir compte.
 - Le type de véhicule du livreur (voiture, camion, tiak-tiak) n'existe pas encore dans le schéma.
