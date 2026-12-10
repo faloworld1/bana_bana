@@ -142,6 +142,12 @@ Conception initiale :
 - Migration Supabase : type de véhicule (`voiture`, `camion`, `tiak_tiak`) et capacité, choisis par image à l'inscription ; l'acheteur choisit le type de livraison selon le poids.
 - Commandes vocales livreur : `accepter_livraison`, `je_suis_arrive`, `saisir_code` (OTP dicté).
 
+**État (10 décembre 2026)** : fait, non testé sur une vraie base ni sur téléphone.
+- Migration `20261210150000_driver_vehicles.sql` : véhicule et charge du livreur, véhicule requis par livraison (déduit du poids), contrôle de charge dans `accept_delivery`, positions GPS copiées à l'acceptation seulement.
+- Écran livreur en wolof : statuts à pictogrammes, gros boutons, itinéraire, code client par clavier géant ou dicté (jamais le clavier du téléphone), erreurs traduites et dites.
+- Assistant `/api/ai/livreur/assistant/{texte,voix}` : intentions `accepter_livraison`, `colis_recupere`, `je_suis_arrive`, `saisir_code`, `voir_missions`, `aide`. Accepter ou partir se confirme par « Oui » ; le code dicté s'affiche dans le clavier et n'est envoyé qu'au « Valider ».
+- Reste : l'acheteur ne choisit pas encore le véhicule (il est déduit du poids) et les frais ne dépendent pas du véhicule ; seuils de poids à valider ; textes et chiffres wolof à faire relire, puis clips à enregistrer.
+
 ### Phase 6 : test terrain
 
 - 5 à 10 agriculteurs et 2 à 3 livreurs, sur leurs propres téléphones, en 3G. Mesurer : tâche réussie sans aide, temps, erreurs de transcription sur les prix.

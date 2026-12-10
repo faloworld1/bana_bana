@@ -55,7 +55,7 @@ npm run audio:manifest  # après ajout de clips wolof
 - Voix de sortie wolof : clips préenregistrés dans `frontend/public/audio/wo/` (outil `/voix-wolof`, liste `manifest.json`) ; `say()` ne joue une phrase que si tous ses clips existent. Modifier un texte wolof de `i18n.ts` impose de réenregistrer ses clips.
 - Prix indicatif : `backend/app/routers/market.py` calcule médiane et fourchette sur les annonces de la plateforme (au moins 3) ; jamais un prix donné par l'IA.
 - Prix en wolof : on compte souvent en **dërëm** (1 dërëm = 5 francs CFA). Toute extraction ou relecture de prix doit en tenir compte.
-- Le type de véhicule du livreur (voiture, camion, tiak-tiak) n'existe pas encore dans le schéma.
+- Véhicule du livreur : table `driver_vehicles` (type `tiak_tiak` / `voiture` / `camion`, charge en kg) ; `accept_delivery` refuse une mission plus lourde que la charge. `deliveries.vehicule_requis` est déduit du poids (≤ 50 kg tiak-tiak, ≤ 500 kg voiture, au-delà camion). Les missions libres se lisent par la fonction `available_missions()` (sans GPS ni acheteur) ; un livreur ne lit la commande que de ses propres missions. Assistant livreur : `routers/driver_assistant.py` + `components/delivery/DriverAssistant.tsx`.
 
 ## Outils Claude du projet
 

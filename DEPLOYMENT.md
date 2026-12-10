@@ -17,7 +17,7 @@ Backend (Render):
 
 Supabase:
 - Pour un nouveau projet, exécuter dans l'ordre `schema.sql`, `storage.sql`, `triggers.sql` et `realtime.sql`.
-- Pour une base existante, exécuter `supabase/migrations/20261107190000_secure_marketplace_writes.sql` sans relancer les scripts de création.
+- Pour une base existante, exécuter dans l'ordre les migrations de `supabase/migrations/` (`20261107190000_secure_marketplace_writes.sql`, `20261107191000_demo_escrow_and_delivery_quotes.sql`, `20261210120000_farmer_refuse_order.sql`, puis `20261210150000_driver_vehicles.sql`) sans relancer les scripts de création. Le frontend livreur a besoin de la dernière : sans elle, le choix du véhicule et l'acceptation des missions échouent.
 - Configurer Storage pour les images.
 
 IA et reconnaissance vocale:

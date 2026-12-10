@@ -203,3 +203,52 @@ export async function playClipSequence(
   }
   return urls.length > 0 && !isCancelled();
 }
+
+/** Chiffres dits, en wolof (graphies courantes de la transcription ; à faire relire) et en français. */
+const DIGIT_WORDS: Record<string, string> = {
+  tus: "0", benn: "1",
+  "ñaar": "2", naar: "2", nyaar: "2", niaar: "2",
+  "ñett": "3", nett: "3", nyett: "3", "ñatt": "3", natt: "3",
+  "ñeent": "4", neent: "4", nyeent: "4",
+  "juróom": "5", juroom: "5",
+  "zéro": "0", zero: "0", un: "1", une: "1", deux: "2", trois: "3", quatre: "4", cinq: "5", six: "6", sept: "7", huit: "8", neuf: "9",
+};
+const WOLOF_FIVE = ["juróom", "juroom"];
+/** Dizaines et centaines : un code dit ainsi (« quatre-vingt-trois ») serait mal lu, on le redemande. */
+const NUMBER_WORDS_REFUSED = [
+  "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "vingt", "vingts", "trente", "quarante",
+  "cinquante", "soixante", "cent", "cents", "mille", "fukk", "fanweer", "téeméer", "teemeer", "junni",
+];
+
+function digitWord(token: string | undefined): string | undefined {
+  return token !== undefined && Object.prototype.hasOwnProperty.call(DIGIT_WORDS, token) ? DIGIT_WORDS[token] : undefined;
+}
+
+/**
+ * Code de livraison dicté (« 4 7 0 2 », « quatre sept zéro deux », « ñeent juróom ñaar tus ñaar ») :
+ * renvoie les chiffres dans l'ordre, ou null s'il n'y en a pas exactement `length`.
+ * Si la phrase contient des chiffres écrits, seuls ceux-là comptent (« un », « benn » y sont des articles).
+ * On ne devine pas : un code douteux est redemandé, car chaque essai raté rapproche du blocage.
+ */
+export function codeDigitsFromSpeech(text: string, length = 4): string | null {
+  const tokens = text.toLowerCase().normalize("NFC").split(/[\s,.;:!?'’-]+/).filter(Boolean);
+  if (tokens.some((token) => NUMBER_WORDS_REFUSED.indexOf(token) >= 0)) return null;
+  const written = tokens.filter((token) => /^[0-9]+$/.test(token)).join("");
+  if (written) return written.length === length ? written : null;
+
+  let digits = "";
+  for (let i = 0; i < tokens.length; i += 1) {
+    const digit = digitWord(tokens[i]);
+    if (!digit) continue;
+    // Wolof : « juróom benn » = 6 … « juróom ñeent » = 9.
+    const next = digitWord(tokens[i + 1]);
+    if (WOLOF_FIVE.indexOf(tokens[i]) >= 0 && next && ["1", "2", "3", "4"].indexOf(next) >= 0
+      && tokens[i + 1] !== "deux" && tokens[i + 1] !== "trois" && tokens[i + 1] !== "quatre") {
+      digits += String(5 + Number(next));
+      i += 1;
+      continue;
+    }
+    digits += digit;
+  }
+  return digits.length === length ? digits : null;
+}

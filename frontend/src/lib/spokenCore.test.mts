@@ -102,3 +102,20 @@ test("la séquence s'arrête au premier clip en échec ou à l'annulation", asyn
   assert.deepEqual(heard, ["a"]);
   assert.equal(await playClipSequence([], async () => true, () => false), false);
 });
+
+test("code de livraison dicté, en chiffres, en français ou en wolof", async () => {
+  const { codeDigitsFromSpeech } = await import("./spokenCore.ts");
+  assert.equal(codeDigitsFromSpeech("4 7 0 2"), "4702");
+  assert.equal(codeDigitsFromSpeech("le code c'est 4702"), "4702");
+  assert.equal(codeDigitsFromSpeech("quatre sept zéro deux"), "4702");
+  assert.equal(codeDigitsFromSpeech("ñeent juróom ñaar tus ñaar"), "4702");
+  assert.equal(codeDigitsFromSpeech("juróom benn juróom ñett benn ñaar"), "6812");
+  assert.equal(codeDigitsFromSpeech("quatre sept"), null);
+  assert.equal(codeDigitsFromSpeech("12345"), null);
+  assert.equal(codeDigitsFromSpeech("neent juroom naar tus naar"), "4702");
+  assert.equal(codeDigitsFromSpeech("constructor 4702"), "4702");
+  assert.equal(codeDigitsFromSpeech("c'est un code 4 7 0"), null);
+  assert.equal(codeDigitsFromSpeech("quatre-vingt-trois quatre-vingt-deux"), null);
+  assert.equal(codeDigitsFromSpeech("fukk ak ñaar"), null);
+  assert.equal(codeDigitsFromSpeech("٤٧٠٢"), null);
+});

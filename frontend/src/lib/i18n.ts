@@ -114,6 +114,51 @@ export interface AppMessages {
   aiRateLimited: string;
   aiUnavailable: string;
   noPendingOrders: string;
+  driverMissions: string;
+  driverAccepted: string;
+  driverOnTheWay: string;
+  driverLoadFailed: string;
+  driverSending: string;
+  back: string;
+  noMessages: string;
+  driverAssistantHint: string;
+  driverAskAccept: string;
+  driverChooseMission: string;
+  driverAskPickedUp: string;
+  driverAskCode: string;
+  driverCodeHeard: string;
+  driverNoCurrent: string;
+  driverHelp: string;
+  driverActionFailed: string;
+  driverNoMission: string;
+  driverHistoryEmpty: string;
+  driverAccept: string;
+  driverPickedUp: string;
+  driverArrived: string;
+  driverCodeTitle: string;
+  driverCodeValidate: string;
+  driverCodeDelete: string;
+  driverCodeInvalid: string;
+  driverCodeBlocked: string;
+  driverNavigate: string;
+  driverPickup: string;
+  driverDropoff: string;
+  driverTooHeavy: string;
+  driverMissionTaken: string;
+  driverDelivered: string;
+  vehicleChoose: string;
+  vehicleCapacity: string;
+  vehicleChange: string;
+  vehicleMissing: string;
+  vehicleTooSmall: string;
+  vehicle_tiak_tiak: string;
+  vehicle_voiture: string;
+  vehicle_camion: string;
+  deliveryStatus_disponible: string;
+  deliveryStatus_acceptee: string;
+  deliveryStatus_en_cours: string;
+  deliveryStatus_terminee: string;
+  deliveryStatus_annulee: string;
   confirmOrder: string;
   refuseOrder: string;
   refuseOrderQuestion: string;
@@ -249,6 +294,51 @@ export const APP_MESSAGES: Record<Locale, AppMessages> = {
     aiRateLimited: "Trop de demandes. Réessayez dans quelques minutes.",
     aiUnavailable: "Service momentanément indisponible. Choisissez le produit vous-même.",
     noPendingOrders: "Aucune commande en attente.",
+    driverMissions: "Mes missions",
+    driverAccepted: "Mission acceptée. Allez au ramassage.",
+    driverOnTheWay: "Bonne route ! Allez chez le client.",
+    driverLoadFailed: "Les missions ne se chargent pas. Vérifiez la connexion.",
+    driverSending: "Envoi…",
+    back: "Retour",
+    noMessages: "Aucun message.",
+    driverAssistantHint: "Appuyez et dites : « j’accepte », « j’ai le colis », « je suis arrivé » ou le code du client.",
+    driverAskAccept: "Accepter cette mission ?",
+    driverChooseMission: "Choisissez la mission dans la liste.",
+    driverAskPickedUp: "Vous avez le colis et vous partez ?",
+    driverAskCode: "Tapez ou dites le code du client.",
+    driverCodeHeard: "Vérifiez le code, puis appuyez sur Valider.",
+    driverNoCurrent: "Vous n’avez pas de mission en route.",
+    driverHelp: "Dites « j’accepte » pour prendre une mission, « j’ai le colis » pour partir, « je suis arrivé » chez le client, puis le code.",
+    driverActionFailed: "L’action n’a pas marché. Vérifiez la connexion et réessayez.",
+    driverNoMission: "Aucune mission pour le moment.",
+    driverHistoryEmpty: "Aucune livraison terminée.",
+    driverAccept: "Accepter",
+    driverPickedUp: "J’ai le colis, je pars",
+    driverArrived: "Je suis arrivé",
+    driverCodeTitle: "Demandez au client son code à 4 chiffres",
+    driverCodeValidate: "Valider la livraison",
+    driverCodeDelete: "Effacer",
+    driverCodeInvalid: "Code incorrect. Redemandez le code au client.",
+    driverCodeBlocked: "Trop d’essais. Le code est bloqué pour un moment.",
+    driverNavigate: "Itinéraire",
+    driverPickup: "Ramassage",
+    driverDropoff: "Livraison",
+    driverTooHeavy: "Trop lourd pour votre véhicule",
+    driverMissionTaken: "Cette mission n’est plus disponible.",
+    driverDelivered: "Livraison terminée. Merci !",
+    vehicleChoose: "Quel est votre véhicule ?",
+    vehicleCapacity: "Charge maximale",
+    vehicleChange: "Changer de véhicule",
+    vehicleMissing: "Choisissez d’abord votre véhicule.",
+    vehicleTooSmall: "Votre véhicule est trop petit pour cette livraison.",
+    vehicle_tiak_tiak: "Tiak-tiak (moto)",
+    vehicle_voiture: "Voiture",
+    vehicle_camion: "Camion",
+    deliveryStatus_disponible: "Disponible",
+    deliveryStatus_acceptee: "Acceptée",
+    deliveryStatus_en_cours: "En route",
+    deliveryStatus_terminee: "Livrée",
+    deliveryStatus_annulee: "Annulée",
     confirmOrder: "Accepter",
     refuseOrder: "Refuser",
     refuseOrderQuestion: "Refuser cette commande ? L’acheteur sera remboursé.",
@@ -382,6 +472,51 @@ export const APP_MESSAGES: Record<Locale, AppMessages> = {
     aiRateLimited: "Laaj yi bari nañu. Jéemaatal ci ay simili.",
     aiUnavailable: "Liggéey bi mënul léegi. Tànnal mbay mi sa bopp.",
     noPendingOrders: "Amul commande bu bees.",
+    driverMissions: "Sama liggéey yi",
+    driverAccepted: "Nangu nga liggéey bi. Demal fa ñuy jël.",
+    driverOnTheWay: "Yàlla na yoon wi neex ! Demal ca kiliyaan ba.",
+    driverLoadFailed: "Liggéey yi duñu indiku. Seetal internet bi.",
+    driverSending: "Mu ngi yónnee…",
+    back: "Dellu",
+    noMessages: "Amul bataaxal.",
+    driverAssistantHint: "Bësal te wax : « nangu naa », « jël naa njaay mi », « agsi naa » walla code kiliyaan bi.",
+    driverAskAccept: "Ndax nangu nga liggéey bii ?",
+    driverChooseMission: "Tànnal liggéey bi ci lim bi.",
+    driverAskPickedUp: "Ndax jël nga njaay mi te yaa ngi dem ?",
+    driverAskCode: "Bindal walla waxal code kiliyaan bi.",
+    driverCodeHeard: "Seetal code bi, ba noppi bës ci Dëggal.",
+    driverNoCurrent: "Amoo liggéey bu nekk ci yoon wi.",
+    driverHelp: "Waxal « nangu naa » ngir jël liggéey, « jël naa njaay mi » ngir dem, « agsi naa » bu nga agsee, te nga wax code bi.",
+    driverActionFailed: "Lii antu wul. Seetal internet bi te jéemaat.",
+    driverNoMission: "Amul liggéey léegi.",
+    driverHistoryEmpty: "Amul yobbu bu jeex.",
+    driverAccept: "Nangu",
+    driverPickedUp: "Jël naa njaay mi, maa ngi dem",
+    driverArrived: "Agsi naa",
+    driverCodeTitle: "Laajal kiliyaan bi code bi (4 lim)",
+    driverCodeValidate: "Dëggal yobbu bi",
+    driverCodeDelete: "Far",
+    driverCodeInvalid: "Code bi baaxul. Laajaatal kiliyaan bi.",
+    driverCodeBlocked: "Jéem nga lu bari. Code bi tëju na ab diir.",
+    driverNavigate: "Yoon wi",
+    driverPickup: "Fu ñuy jël",
+    driverDropoff: "Fu ñuy yobbu",
+    driverTooHeavy: "Dafa diis lool ci sa oto",
+    driverMissionTaken: "Liggéey bii amatul.",
+    driverDelivered: "Yobbu bi jeex na. Jërëjëf !",
+    vehicleChoose: "Ban oto nga am ?",
+    vehicleCapacity: "Ñaata kilo la mën a yenu",
+    vehicleChange: "Soppi oto bi",
+    vehicleMissing: "Tànnal bala noppi sa oto.",
+    vehicleTooSmall: "Sa oto bi dafa tuuti ci yobbu bii.",
+    vehicle_tiak_tiak: "Tiak-tiak",
+    vehicle_voiture: "Oto",
+    vehicle_camion: "Kamiyoŋ",
+    deliveryStatus_disponible: "Am na",
+    deliveryStatus_acceptee: "Nangu nañu ko",
+    deliveryStatus_en_cours: "Ci yoon wi",
+    deliveryStatus_terminee: "Yobbu nañu ko",
+    deliveryStatus_annulee: "Neenal nañu ko",
     confirmOrder: "Nangu",
     refuseOrder: "Bañ",
     refuseOrderQuestion: "Ndax danga bëgg bañ commande bii ? Dinañu delloo jëndkat bi xaalisam.",
