@@ -2,38 +2,41 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { UserRole } from "@/lib/types";
-import { APP_NAME } from "@/lib/constants";
 import { getAppMessages, type AppMessages } from "@/lib/i18n";
 import { useLocale } from "@/contexts/LocaleContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import Icon, { type IconName } from "@/components/ui/Icon";
+import Logo from "@/components/ui/Logo";
 import { speak, stopSpeaking, useCanSpeak } from "@/components/voice/speak";
 
 interface NavItem {
   href: string;
   label: string;
+  icon: IconName;
 }
 
 const NAV: Record<UserRole, (messages: AppMessages) => NavItem[]> = {
   agriculteur: (messages) => [
-    { href: "/agriculteur", label: `🏠 ${messages.navHome}` },
-    { href: "/agriculteur/nouveau", label: `📷 ${messages.navAdd}` },
-    { href: "/agriculteur/messages", label: `💬 ${messages.navMessages}` },
+    { href: "/agriculteur", label: messages.navHome, icon: "home" },
+    { href: "/agriculteur/nouveau", label: messages.navAdd, icon: "camera" },
+    { href: "/agriculteur/messages", label: messages.navMessages, icon: "chat" },
   ],
   acheteur: (messages) => [
-    { href: "/acheteur", label: `🛒 ${messages.navCatalog}` },
-    { href: "/acheteur/commandes", label: `📦 ${messages.navOrders}` },
-    { href: "/acheteur/messages", label: `💬 ${messages.navMessages}` },
+    { href: "/acheteur", label: messages.navCatalog, icon: "search" },
+    { href: "/acheteur/commandes", label: messages.navOrders, icon: "box" },
+    { href: "/acheteur/messages", label: messages.navMessages, icon: "chat" },
   ],
   livreur: (messages) => [
-    { href: "/livreur", label: `🛵 ${messages.navMissions}` },
-    { href: "/livreur/historique", label: `📋 ${messages.navHistory}` },
-    { href: "/livreur/messages", label: `💬 ${messages.navMessages}` },
+    { href: "/livreur", label: messages.navMissions, icon: "truck" },
+    { href: "/livreur/historique", label: messages.navHistory, icon: "list" },
+    { href: "/livreur/messages", label: messages.navMessages, icon: "chat" },
   ],
 };
 
+/** Barre d'onglets du bas : icône au trait + libellé, onglet actif en vert avec un trait au-dessus. */
 export default function RoleNav() {
   const pathname = usePathname();
   const { profile, signOut } = useAuth();
@@ -42,31 +45,38 @@ export default function RoleNav() {
 
   const messages = getAppMessages(locale);
   const items = NAV[profile.role](messages);
+  // L'onglet le plus précis gagne (« /acheteur/commandes » plutôt que « /acheteur »).
+  const activeHref = items
+    .filter((item) => pathname === item.href || pathname.startsWith(item.href + "/"))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 safe-area-pb">
-      <div className="max-w-lg mx-auto flex justify-around py-2">
+    <nav className="safe-area-pb fixed bottom-0 left-0 right-0 z-50 border-t border-line bg-white">
+      <div className="mx-auto flex max-w-3xl">
         {items.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(item.href + "/");
+          const active = item.href === activeHref;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center px-3 py-1 text-xs font-medium transition-colors ${
-                active ? "text-bana-green" : "text-gray-500"
+              aria-current={active ? "page" : undefined}
+              className={`relative flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-[0.8rem] font-semibold ${
+                active ? "text-bana-green" : "text-muted"
               }`}
             >
-              <span className="text-lg">{item.label.split(" ")[0]}</span>
-              <span>{item.label.split(" ").slice(1).join(" ")}</span>
+              {active && <span className="absolute inset-x-6 top-0 h-[3px] rounded-b-full bg-bana-green" aria-hidden="true" />}
+              <Icon name={item.icon} size={24} />
+              {item.label}
             </Link>
           );
         })}
         <button
+          type="button"
           onClick={() => signOut()}
-          className="flex flex-col items-center px-3 py-1 text-xs font-medium text-gray-400"
+          className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-[0.8rem] font-semibold text-muted"
         >
-          <span className="text-lg">🚪</span>
-          <span>{messages.signOut}</span>
+          <Icon name="logout" size={24} />
+          {messages.signOut}
         </button>
       </div>
       {profile.role === "agriculteur" && <FarmerReadAloud />}
@@ -95,27 +105,52 @@ function FarmerReadAloud() {
       onClick={readScreen}
       aria-label={messages.readScreen}
       title={messages.readScreen}
-      className="fixed bottom-24 right-4 z-[60] min-h-16 rounded-full bg-bana-orange px-5 font-bold text-white shadow-lg disabled:opacity-70"
+      className="fixed bottom-20 right-4 z-[60] min-h-14 rounded-full bg-ink px-5 font-bold text-white shadow-lg"
     >
       🔊 {messages.readScreen}
     </button>
   );
 }
 
-export function RoleHeader({ title, wolof }: { title: string; wolof?: string }) {
+/**
+ * En-tête des écrans connectés : barre blanche (marque, langue, compte), puis le titre de la page.
+ * `children` : contenu sous le titre (par exemple la recherche du catalogue).
+ */
+export function RoleHeader({
+  title,
+  wolof,
+  children,
+  wide = false,
+}: {
+  title: string;
+  wolof?: string;
+  children?: ReactNode;
+  /** Largeur du catalogue (grille) au lieu de la colonne des écrans agriculteur et livreur. */
+  wide?: boolean;
+}) {
   const { profile } = useAuth();
+  const width = wide ? "max-w-6xl" : "max-w-lg";
   return (
-    <header className="bg-bana-green-dark text-white px-4 py-4">
-      <div className="max-w-lg mx-auto flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs opacity-75">{APP_NAME}</p>
-          <h1 className="text-xl font-bold">{title}</h1>
-          {wolof && <p className="text-sm text-bana-gold">{wolof}</p>}
+    <header className="sticky top-0 z-40 border-b border-line bg-white">
+      <div className={`mx-auto flex ${width} items-center justify-between gap-3 px-4 py-2`}>
+        <Logo href={profile ? `/${profile.role}` : "/"} />
+        <div className="flex items-center gap-2">
+          <LanguageSwitcher />
           {profile && (
-            <p className="text-xs mt-1 opacity-80">👤 {profile.nom}</p>
+            <span
+              title={profile.nom}
+              aria-label={profile.nom}
+              className="hidden h-10 w-10 items-center justify-center rounded-full bg-surface text-sm font-bold text-ink sm:flex"
+            >
+              {profile.nom.trim().charAt(0).toUpperCase() || <Icon name="user" size={18} />}
+            </span>
           )}
         </div>
-        <LanguageSwitcher />
+      </div>
+      <div className={`mx-auto ${width} px-4 pb-3`}>
+        <h1 className="text-[1.6rem] font-extrabold leading-tight tracking-tight">{title}</h1>
+        {wolof && <p className="text-sm text-muted">{wolof}</p>}
+        {children && <div className="mt-3">{children}</div>}
       </div>
     </header>
   );

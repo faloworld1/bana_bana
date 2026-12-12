@@ -3,31 +3,27 @@
 import { useLocale } from "@/contexts/LocaleContext";
 import { APP_MESSAGES } from "@/lib/i18n";
 
+/** Choix de la langue : deux segments, le drapeau aide qui ne lit pas. */
 export default function LanguageSwitcher() {
   const { locale, setLocale } = useLocale();
+  const option = (value: "fr" | "wo", flag: string, label: string) => (
+    <button
+      type="button"
+      onClick={() => setLocale(value)}
+      aria-pressed={locale === value}
+      className={`flex min-h-12 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors ${
+        locale === value ? "bg-ink text-white" : "text-ink hover:bg-surface"
+      }`}
+    >
+      <span aria-hidden="true">{flag}</span>
+      {label}
+    </button>
+  );
 
   return (
-    <div role="group" aria-label={APP_MESSAGES[locale].language} className="flex gap-2">
-      <button
-        type="button"
-        onClick={() => setLocale("fr")}
-        aria-pressed={locale === "fr"}
-        className={`min-h-12 rounded-xl border px-4 font-semibold ${
-          locale === "fr" ? "border-bana-green bg-bana-green text-white" : "border-gray-300 bg-white text-gray-800"
-        }`}
-      >
-        🇫🇷 Français
-      </button>
-      <button
-        type="button"
-        onClick={() => setLocale("wo")}
-        aria-pressed={locale === "wo"}
-        className={`min-h-12 rounded-xl border px-4 font-semibold ${
-          locale === "wo" ? "border-bana-green bg-bana-green text-white" : "border-gray-300 bg-white text-gray-800"
-        }`}
-      >
-        🇸🇳 Wolof
-      </button>
+    <div role="group" aria-label={APP_MESSAGES[locale].language} className="flex rounded-full border border-line bg-white p-0.5">
+      {option("fr", "🇫🇷", "Français")}
+      {option("wo", "🇸🇳", "Wolof")}
     </div>
   );
 }

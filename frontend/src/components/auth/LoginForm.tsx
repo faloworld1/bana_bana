@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { FR } from "@/lib/i18n";
+import { safeReturnPath, withReturnPath } from "@/lib/returnPath";
 
 export default function LoginForm() {
   const { signIn } = useAuth();
   const router = useRouter();
+  const next = useSearchParams().get("next");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -24,7 +26,8 @@ export default function LoginForm() {
       setLoading(false);
       return;
     }
-    router.push("/");
+    // Sans adresse de retour, l'accueil envoie vers l'espace du rôle ; RequireAuth corrige un rôle qui ne correspond pas.
+    router.push(safeReturnPath(next) ?? "/");
     router.refresh();
   };
 
@@ -64,7 +67,7 @@ export default function LoginForm() {
       </button>
       <p className="text-center text-sm text-gray-600">
         Pas de compte ?{" "}
-        <Link href="/auth/register" className="text-bana-green font-semibold">
+        <Link href={withReturnPath("/auth/register", next)} className="text-bana-green font-semibold">
           {FR.register}
         </Link>
       </p>

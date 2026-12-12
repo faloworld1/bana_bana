@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { afterAuthPath, withReturnPath } from "@/lib/returnPath";
 import { useAuth } from "@/contexts/AuthContext";
 import { REGIONS_SENEGAL } from "@/lib/constants";
 import { FR } from "@/lib/i18n";
@@ -12,6 +13,7 @@ export default function RegisterForm() {
   const { signUp } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const next = searchParams.get("next");
   const defaultRole = (searchParams.get("role") as UserRole) || "acheteur";
 
   const [form, setForm] = useState({
@@ -35,7 +37,7 @@ export default function RegisterForm() {
       setLoading(false);
       return;
     }
-    router.push(`/${form.role}`);
+    router.push(afterAuthPath(next, form.role));
     router.refresh();
   };
 
@@ -137,7 +139,7 @@ export default function RegisterForm() {
 
       <p className="text-center text-sm text-gray-600">
         Déjà inscrit ?{" "}
-        <Link href="/auth/login" className="text-bana-green font-semibold">
+        <Link href={withReturnPath("/auth/login", next)} className="text-bana-green font-semibold">
           {FR.login}
         </Link>
       </p>

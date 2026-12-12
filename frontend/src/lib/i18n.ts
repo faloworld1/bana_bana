@@ -1,11 +1,5 @@
 import type { Locale } from "@/contexts/LocaleContext";
 
-export interface RoleMessages {
-  farmer: { title: string; subtitle: string; description: string; action: string };
-  buyer: { title: string; subtitle: string; description: string; action: string };
-  driver: { title: string; subtitle: string; description: string; action: string };
-}
-
 export interface FarmerGuideStep {
   title: string;
   description: string;
@@ -13,10 +7,41 @@ export interface FarmerGuideStep {
 
 export interface AppMessages {
   language: string;
-  chooseProfile: string;
-  homeBadge: string;
-  homeTagline: string;
-  homeSecondaryTagline: string;
+  homeHeadline: string;
+  homeLatest: string;
+  homeSellTitle: string;
+  homeSellText: string;
+  homeSellCta: string;
+  homeDriveTitle: string;
+  homeDriveText: string;
+  homeDriveCta: string;
+  homeBuyCta: string;
+  homeDemo: string;
+  homeSignIn: string;
+  searchLabel: string;
+  searchPlaceholder: string;
+  searchClear: string;
+  categoryAll: string;
+  sortLabel: string;
+  sortRecent: string;
+  sortPriceAsc: string;
+  sortPriceDesc: string;
+  regionLabel: string;
+  regionAll: string;
+  priceMaxLabel: string;
+  priceMaxAny: string;
+  priceMaxOption: string;
+  catalogCountOne: string;
+  catalogCountMany: string;
+  catalogLoadFailed: string;
+  catalogNoMatch: string;
+  catalogEmpty: string;
+  catalogReset: string;
+  productAvailable: string;
+  productAnywhere: string;
+  notFoundTitle: string;
+  notFoundText: string;
+  notFoundCta: string;
   login: string;
   farmerTitle: string;
   farmerProducts: string;
@@ -195,10 +220,41 @@ export interface AppMessages {
 export const APP_MESSAGES: Record<Locale, AppMessages> = {
   fr: {
     language: "Langue",
-    chooseProfile: "Choisissez votre profil",
-    homeBadge: "Plateforme agricole · PWA",
-    homeTagline: "De la terre à votre table",
-    homeSecondaryTagline: "Jëkkal ci suuf, jaay ci nettali",
+    homeHeadline: "Produits frais, en direct des producteurs du Sénégal",
+    homeLatest: "Dernières annonces",
+    homeSellTitle: "Vous cultivez ?",
+    homeSellText: "Mettez vos récoltes en vente avec une photo, ou en parlant.",
+    homeSellCta: "Vendre mes récoltes",
+    homeDriveTitle: "Vous livrez ?",
+    homeDriveText: "Tiak-tiak, voiture ou camion : trouvez des livraisons près de chez vous.",
+    homeDriveCta: "Devenir livreur",
+    homeBuyCta: "Créer un compte acheteur",
+    homeDemo: "Essayer sans compte",
+    homeSignIn: "Se connecter",
+    searchLabel: "Rechercher",
+    searchPlaceholder: "Tomates, oignons, mil…",
+    searchClear: "Effacer la recherche",
+    categoryAll: "Tout",
+    sortLabel: "Trier",
+    sortRecent: "Plus récentes",
+    sortPriceAsc: "Prix croissant",
+    sortPriceDesc: "Prix décroissant",
+    regionLabel: "Région",
+    regionAll: "Toutes les régions",
+    priceMaxLabel: "Prix maximum",
+    priceMaxAny: "Prix max",
+    priceMaxOption: "{prix} F/kg max",
+    catalogCountOne: "{n} annonce",
+    catalogCountMany: "{n} annonces",
+    catalogLoadFailed: "Les annonces ne se chargent pas. Vérifiez votre connexion.",
+    catalogNoMatch: "Aucune annonce ne correspond.",
+    catalogEmpty: "Pas encore d’annonce en ligne.",
+    catalogReset: "Effacer les filtres",
+    productAvailable: "{quantite} kg disponibles",
+    productAnywhere: "Sénégal",
+    notFoundTitle: "Cette page n’existe pas",
+    notFoundText: "Le lien est peut-être incomplet, ou l’annonce a été retirée.",
+    notFoundCta: "Retour à l’accueil",
     login: "Connexion / Inscription",
     farmerTitle: "Mon espace agricole",
     farmerProducts: "Mes produits",
@@ -380,10 +436,41 @@ export const APP_MESSAGES: Record<Locale, AppMessages> = {
   },
   wo: {
     language: "Làkk",
-    chooseProfile: "Tànn sa profil",
-    homeBadge: "Mbay ak jaay · PWA",
-    homeTagline: "Jëkkal ci suuf, jaay ci nettali",
-    homeSecondaryTagline: "De la terre à votre table",
+    homeHeadline: "Ñam yu bees, jóge ci beykat yi ci Senegaal",
+    homeLatest: "Yi mujj a ñëw",
+    homeSellTitle: "Ndax yaa bey ?",
+    homeSellText: "Jaayal sa ngóob ak nataal, walla ci wax.",
+    homeSellCta: "Jaay sama ngóob",
+    homeDriveTitle: "Ndax yaa yobbu ?",
+    homeDriveText: "Tiak-tiak, oto walla kamiyoŋ : gis yobbu yu jege sa kër.",
+    homeDriveCta: "Nekk yobbukat",
+    homeBuyCta: "Ubbi compte jëndkat",
+    homeDemo: "Jéem ko te amul compte",
+    homeSignIn: "Dugg",
+    searchLabel: "Seet",
+    searchPlaceholder: "Tamaate, soble, dugub…",
+    searchClear: "Far li nga seet",
+    categoryAll: "Lépp",
+    sortLabel: "Tëral",
+    sortRecent: "Yi mujj",
+    sortPriceAsc: "Njëg gu yomb jëkk",
+    sortPriceDesc: "Njëg gu jafe jëkk",
+    regionLabel: "Diiwaan",
+    regionAll: "Diiwaan yépp",
+    priceMaxLabel: "Njëg gu ëpp",
+    priceMaxAny: "Njëg",
+    priceMaxOption: "Ba {prix} F/kg",
+    catalogCountOne: "{n} jaay",
+    catalogCountMany: "{n} jaay",
+    catalogLoadFailed: "Jaay yi duñu indiku. Seetal internet bi.",
+    catalogNoMatch: "Amul jaay bu ko méngoo.",
+    catalogEmpty: "Amagul jaay.",
+    catalogReset: "Far tànn yi",
+    productAvailable: "{quantite} kg am na",
+    productAnywhere: "Senegaal",
+    notFoundTitle: "Xët wii amul",
+    notFoundText: "Lien bi matul, walla jaay bi dem na.",
+    notFoundCta: "Dellu ci kër gi",
     login: "Dugg / Bind",
     farmerTitle: "Sama kërug mbay",
     farmerProducts: "Sama mbay yi",
@@ -565,49 +652,6 @@ export const APP_MESSAGES: Record<Locale, AppMessages> = {
   },
 };
 
-export const ROLE_MESSAGES: Record<Locale, RoleMessages> = {
-  fr: {
-    farmer: {
-      title: "Agriculteur",
-      subtitle: "Baykat",
-      description: "Ajoutez vos récoltes avec une photo ou la voix, puis vendez-les localement.",
-      action: "Démarrer",
-    },
-    buyer: {
-      title: "Acheteur / Restaurant",
-      subtitle: "Jëndkat",
-      description: "Parcourez le catalogue, commandez des produits frais et notez les vendeurs.",
-      action: "Continuer",
-    },
-    driver: {
-      title: "Livreur",
-      subtitle: "Yóbbkat",
-      description: "Acceptez des missions de livraison à proximité et gérez votre historique.",
-      action: "Continuer",
-    },
-  },
-  wo: {
-    farmer: {
-      title: "Agriculteur",
-      subtitle: "Baykat",
-      description: "Yokk sa mbay ak nataal walla baat, te jaay ko ci sa dëkk.",
-      action: "Tambali",
-    },
-    buyer: {
-      title: "Acheteur / Restaurant",
-      subtitle: "Jëndkat",
-      description: "Seetal mbay yi, jënd mbay yu bees te jox jaaykat yi note.",
-      action: "Wéy",
-    },
-    driver: {
-      title: "Livreur",
-      subtitle: "Yóbbkat",
-      description: "Nangu yónne yi ci sa wetu te saytu sa liggéey.",
-      action: "Wéy",
-    },
-  },
-};
-
 /** Remplace les {repères} d'un texte traduit. */
 export function fillMessage(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (match, key: string) =>
@@ -709,4 +753,34 @@ export const FR = {
   inDelivery: "En livraison",
   delivered: "Livrée",
   cancelled: "Annulée",
+} as const;
+
+/**
+ * Titres et descriptions des pages pour les moteurs de recherche et les aperçus de partage (français seulement :
+ * ces balises sont lues avant que la langue de l'utilisateur soit connue). Titre ≈ 60 caractères, description ≈ 155.
+ */
+export const PAGE_META = {
+  home: {
+    title: "Bana-Bana — Produits frais des producteurs du Sénégal",
+    description:
+      "Achetez tomates, oignons, mil et autres récoltes directement aux producteurs du Sénégal. Vente par photo ou à la voix, livraison en tiak-tiak, voiture ou camion.",
+  },
+  login: {
+    title: "Connexion",
+    description: "Connectez-vous à Bana-Bana pour vendre vos récoltes, commander des produits frais ou livrer près de chez vous.",
+  },
+  register: {
+    title: "Inscription",
+    description:
+      "Créez votre compte Bana-Bana : agriculteur, acheteur (particulier, restaurant, commerçant) ou livreur, en quelques minutes.",
+  },
+  demo: {
+    title: "Essayer sans compte",
+    description: "Découvrez Bana-Bana sans créer de compte : l'espace agriculteur, acheteur et livreur en démonstration.",
+  },
+  offline: { title: "Hors connexion" },
+  acheteur: { title: "Espace acheteur" },
+  agriculteur: { title: "Espace agriculteur" },
+  livreur: { title: "Espace livreur" },
+  shareImageAlt: "Bana-Bana : produits frais, en direct des producteurs du Sénégal",
 } as const;

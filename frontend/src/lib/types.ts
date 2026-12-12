@@ -125,13 +125,3 @@ export interface VisionResult {
   defauts: VisionDefect[];
   demo: boolean;
 }
-
-export interface RoleCardConfig {
-  role: UserRole;
-  title: string;
-  subtitle: string;
-  description: string;
-  href: string;
-  icon: "farmer" | "buyer" | "delivery";
-  color: string;
-}

@@ -1,6 +1,11 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import LoginForm from "@/components/auth/LoginForm";
 import Header from "@/components/Header";
+import { PAGE_META } from "@/lib/i18n";
+import { publicPageMetadata } from "@/lib/site";
+
+export const metadata = publicPageMetadata(PAGE_META.login, "/auth/login");
 
 export default function LoginPage() {
   return (
@@ -11,7 +16,9 @@ export default function LoginPage() {
           Connexion
         </h1>
         <div className="bg-white rounded-2xl shadow-md p-6">
-          <LoginForm />
+          <Suspense fallback={<div>Chargement...</div>}>
+            <LoginForm />
+          </Suspense>
         </div>
         <p className="text-center mt-4">
           <Link href="/" className="text-sm text-gray-500 hover:text-bana-green">

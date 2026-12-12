@@ -1,37 +1,57 @@
 "use client";
 
-import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { PRODUCT_CATEGORIES, REGIONS_SENEGAL } from "@/lib/constants";
+import Icon from "@/components/ui/Icon";
 import { Product } from "@/lib/types";
-import { FR } from "@/lib/i18n";
+import { useLocale } from "@/contexts/LocaleContext";
+import { fillMessage, getAppMessages } from "@/lib/i18n";
 
+const formatNumber = (value: number) => value.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+
+/** Annonce : la photo d'abord, puis le prix en gras, le titre et le lieu. Pas de cadre, comme une vitrine. */
 export default function ProductCard({ product }: { product: Product }) {
+  const { locale } = useLocale();
+  const messages = getAppMessages(locale);
+  const rating = Number(product.vendeur?.note_moyenne ?? 0);
+  const price = Number(product.prix_kg);
+  // En wolof, on compte en dërëm (1 dërëm = 5 F).
+  const derem = locale === "wo" && Number.isInteger(price / 5) ? price / 5 : null;
   return (
-    <Link
-      href={`/acheteur/produit/${product.id}`}
-      className="bg-white rounded-2xl shadow-sm overflow-hidden active:scale-[0.98] transition-transform"
-    >
-      <div className="relative aspect-[4/3] bg-gray-100">
+    <Link href={`/acheteur/produit/${product.id}`} className="group block rounded-xl focus-visible:outline-offset-4">
+      <div className="relative aspect-square overflow-hidden rounded-xl bg-surface">
         {product.photo_url ? (
-          <Image src={product.photo_url} alt={product.nom} fill className="object-cover" />
+          <Image
+            src={product.photo_url}
+            alt={product.nom}
+            fill
+            sizes="(min-width: 1024px) 220px, (min-width: 640px) 30vw, 50vw"
+            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
         ) : (
-          <div className="flex items-center justify-center h-full text-4xl">🌿</div>
+          <div className="flex h-full items-center justify-center text-muted/60">
+            <Icon name="leaf" size={40} />
+          </div>
         )}
-        <span className="absolute top-2 right-2 bg-bana-green text-white text-xs px-2 py-1 rounded-full">
-          {product.categorie}
-        </span>
       </div>
-      <div className="p-3">
-        <h3 className="font-bold">{product.nom}</h3>
-        <p className="text-bana-green font-semibold">{product.prix_kg} CFA/kg</p>
-        <p className="text-xs text-gray-500">
-          {product.commune} · {product.quantite} kg {FR.stock.toLowerCase()}
+      <div className="mt-2 space-y-0.5 px-0.5">
+        <p className="text-[1.05rem] font-extrabold leading-tight">
+          {formatNumber(price)} F<span className="text-sm font-semibold text-muted"> /kg</span>
         </p>
-        {product.vendeur && (
-          <p className="text-xs text-gray-400 mt-1">
-            ⭐ {product.vendeur.note_moyenne || "—"} · {product.vendeur.nom}
+        {derem !== null && <p className="text-sm font-semibold text-muted">{formatNumber(derem)} dërëm /kg</p>}
+        <h3 className="line-clamp-2 text-[0.95rem] leading-snug">{product.nom}</h3>
+        <p className="flex items-center gap-1 text-sm text-muted">
+          <Icon name="pin" size={14} />
+          <span className="truncate">{product.commune || product.localisation || messages.productAnywhere}</span>
+        </p>
+        <p className="text-sm text-muted">
+          {fillMessage(messages.productAvailable, { quantite: formatNumber(Number(product.quantite)) })}
+        </p>
+        {rating > 0 && (
+          <p className="flex items-center gap-1 text-sm text-ink">
+            <Icon name="star" size={14} filled className="text-bana-gold" />
+            {rating.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}
+            {product.vendeur?.nom && <span className="truncate text-muted">{product.vendeur.nom}</span>}
           </p>
         )}
       </div>
@@ -39,55 +59,14 @@ export default function ProductCard({ product }: { product: Product }) {
   );
 }
 
-export function ProductFilters({
-  filters,
-  onChange,
-}: {
-  filters: { categorie: string; commune: string; prixMax: string };
-  onChange: (f: typeof filters) => void;
-}) {
-  const [open, setOpen] = useState(false);
-
+/** Squelette de chargement aux proportions d'une annonce. */
+export function ProductCardSkeleton() {
   return (
-    <div className="mb-4">
-      <button
-        onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between bg-white px-4 py-3 rounded-xl shadow-sm"
-      >
-        <span className="font-medium">🔍 {FR.filters}</span>
-        <span>{open ? "▲" : "▼"}</span>
-      </button>
-      {open && (
-        <div className="mt-2 bg-white p-4 rounded-xl shadow-sm space-y-3">
-          <select
-            value={filters.categorie}
-            onChange={(e) => onChange({ ...filters, categorie: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border"
-          >
-            <option value="">{FR.allCategories}</option>
-            {PRODUCT_CATEGORIES.map((c) => (
-              <option key={c.id} value={c.id}>{c.label}</option>
-            ))}
-          </select>
-          <select
-            value={filters.commune}
-            onChange={(e) => onChange({ ...filters, commune: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border"
-          >
-            <option value="">{FR.allRegions}</option>
-            {REGIONS_SENEGAL.map((r) => (
-              <option key={r} value={r}>{r}</option>
-            ))}
-          </select>
-          <input
-            type="number"
-            placeholder={FR.priceRange}
-            value={filters.prixMax}
-            onChange={(e) => onChange({ ...filters, prixMax: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border"
-          />
-        </div>
-      )}
+    <div aria-hidden="true" className="animate-pulse">
+      <div className="aspect-square rounded-xl bg-surface" />
+      <div className="mt-2 h-4 w-1/2 rounded bg-surface" />
+      <div className="mt-1.5 h-3.5 w-4/5 rounded bg-surface" />
+      <div className="mt-1.5 h-3 w-2/5 rounded bg-surface" />
     </div>
   );
 }
