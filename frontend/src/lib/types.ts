@@ -56,8 +56,19 @@ export interface Order {
   adresse_livraison?: string | null;
   notes?: string | null;
   created_at?: string;
+  updated_at?: string;
   product?: Product;
   acheteur?: User;
+}
+
+/** Problème signalé par l’acheteur après livraison (migration 20261215140000). */
+export interface OrderIssue {
+  order_id: string;
+  motif: "qualite" | "quantite" | "autre";
+  description?: string | null;
+  statut: "ouvert" | "resolu";
+  resolution?: string | null;
+  created_at?: string;
 }
 
 export interface Delivery {
@@ -70,7 +81,22 @@ export interface Delivery {
   date_acceptation?: string | null;
   date_livraison?: string | null;
   created_at?: string;
+  /** Véhicule le plus petit qui convient au poids (migration 20261210150000). */
+  vehicule_requis?: VehicleType | null;
+  /** Positions copiées à l'acceptation : visibles du seul livreur de la mission. */
+  latitude_depart?: number | null;
+  longitude_depart?: number | null;
+  latitude_arrivee?: number | null;
+  longitude_arrivee?: number | null;
   order?: Order;
+}
+
+export type VehicleType = "tiak_tiak" | "voiture" | "camion";
+
+export interface DriverVehicle {
+  user_id: string;
+  type: VehicleType;
+  capacite_kg: number;
 }
 
 export interface Message {
@@ -109,14 +135,4 @@ export interface VisionResult {
   maturite: VisionRipeness | null;
   defauts: VisionDefect[];
   demo: boolean;
-}
-
-export interface RoleCardConfig {
-  role: UserRole;
-  title: string;
-  subtitle: string;
-  description: string;
-  href: string;
-  icon: "farmer" | "buyer" | "delivery";
-  color: string;
 }

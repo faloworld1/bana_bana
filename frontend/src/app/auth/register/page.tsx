@@ -2,6 +2,10 @@ import { Suspense } from "react";
 import Link from "next/link";
 import RegisterForm from "@/components/auth/RegisterForm";
 import Header from "@/components/Header";
+import { PAGE_META } from "@/lib/i18n";
+import { publicPageMetadata } from "@/lib/site";
+
+export const metadata = publicPageMetadata(PAGE_META.register, "/auth/register");
 
 export default function RegisterPage() {
   return (

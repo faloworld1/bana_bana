@@ -16,9 +16,10 @@ import { aiErrorText, voiceCaptureText } from "@/lib/aiErrors";
 import ConfirmBar from "@/components/voice/ConfirmBar";
 import NumberStepper from "@/components/farmer/NumberStepper";
 import { takePrefill } from "@/lib/productPrefill";
+import { type Dictated, dictationOutcome, elapsedSeconds, recordFieldEvent } from "@/lib/fieldTest";
 import VoiceButton from "@/components/voice/VoiceButton";
 import { say, speak } from "@/components/voice/speak";
-import { spokenMessage } from "@/lib/spoken";
+import { productSpokenValue, spokenMessage } from "@/lib/spoken";
 import { useVoiceCapture, VoiceCapture } from "@/components/voice/useVoiceCapture";
 import { VisionResult } from "@/lib/types";
 import { PRODUCT_CATEGORIES, QUICK_PRODUCTS } from "@/lib/constants";
@@ -54,6 +55,9 @@ export default function NewProductForm() {
   const [priceHint, setPriceHint] = useState<(PriceHint & { pour: string }) | null>(null);
   const priceRequest = useRef(0);
   const errorRef = useRef<HTMLDivElement>(null);
+  // Test terrain : début de la tâche et dernières valeurs remplies par la voix (rien n'est envoyé hors test).
+  const startedAt = useRef(Date.now());
+  const dictated = useRef<Dictated>({ prix: null, quantite: null });
   const [speechCaps, setSpeechCaps] = useState<SpeechCapabilities | null>(null);
   const [photoConfirmation, setPhotoConfirmation] = useState(false);
   const [voiceReview, setVoiceReview] = useState("");
@@ -73,6 +77,10 @@ export default function NewProductForm() {
   useEffect(() => {
     const prefill = takePrefill();
     if (!prefill) return;
+    // Mêmes règles que le remplissage ci-dessous (une valeur 0 ne remplit rien, donc n'est pas « dictée »).
+    // Le mode démo (mots-clés, sans IA) ne mesure pas la compréhension : pas compté comme « dicté ».
+    if (!prefill.demo) dictated.current = { prix: prefill.prix_cfa_kg || null, quantite: prefill.quantite_kg || null };
+    if (typeof prefill.startedAt === "number" && prefill.startedAt <= Date.now()) startedAt.current = prefill.startedAt;
     setForm((current) => ({
       ...current,
       nom: prefill.nom || current.nom,
@@ -131,7 +139,7 @@ export default function NewProductForm() {
     if (!vision) return;
     void loadPriceHint(vision.nom, vision.categorie);
     void say(
-      spokenMessage(locale, "photoQuestion", { nom: { product: vision.nom, label: productLabel(vision) } }),
+      spokenMessage(locale, "photoQuestion", { nom: productSpokenValue(vision.nom, locale, productLabel(vision)) }),
       locale
     );
   };
@@ -196,6 +204,13 @@ export default function NewProductForm() {
     try {
       const parsed = await parseProductDescription(text, locale);
       setNotice(parsed.demo ? messages.aiDemoNotice : "");
+      // Le mode démo (mots-clés, sans IA) ne mesure pas la compréhension : on ne le compte pas.
+      if (!parsed.demo) {
+        dictated.current = {
+          prix: parsed.prix_cfa_kg ?? dictated.current.prix,
+          quantite: parsed.quantite_kg ?? dictated.current.quantite,
+        };
+      }
       setForm((current) => ({
         ...current,
         nom: parsed.nom || current.nom,
@@ -356,8 +371,26 @@ export default function NewProductForm() {
       });
 
       if (insertErr) throw insertErr;
+      const outcome = dictationOutcome(dictated.current, {
+        prix: parseFloat(form.prix_kg),
+        quantite: parseFloat(form.quantite),
+      });
+      recordFieldEvent({
+        tache: "publier_produit",
+        resultat: "reussi",
+        langue: locale,
+        duree_s: elapsedSeconds(startedAt.current),
+        voix: outcome.prix_dicte || outcome.quantite_dictee,
+        ...outcome,
+      });
       router.push("/agriculteur");
     } catch {
+      recordFieldEvent({
+        tache: "publier_produit",
+        resultat: "echec",
+        langue: locale,
+        duree_s: elapsedSeconds(startedAt.current),
+      });
       // Jamais le message technique de Supabase : un message simple et traduit.
       setError(navigator.onLine === false ? messages.networkOffline : messages.publishFailed);
     } finally {

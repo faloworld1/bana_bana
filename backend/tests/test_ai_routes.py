@@ -271,6 +271,8 @@ class AiRouteAccessTests(unittest.TestCase):
         ("/api/voice/parse-product", {"json": {"phrase": "50 kg de mil", "langue": "fr"}}),
         ("/api/ai/assistant/texte", {"json": {"texte": "ndimbal", "langue": "wo"}}),
         ("/api/ai/assistant/voix", {"files": {"file": ("a.ogg", b"OggS", "audio/ogg")}, "data": {"langue": "fr"}}),
+        ("/api/ai/livreur/assistant/texte", {"json": {"texte": "agsi naa", "langue": "wo"}}),
+        ("/api/ai/livreur/assistant/voix", {"files": {"file": ("a.ogg", b"OggS", "audio/ogg")}, "data": {"langue": "fr"}}),
     )
 
     def setUp(self):

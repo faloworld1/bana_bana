@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AssistantReply,
@@ -16,8 +16,7 @@ import { useLocale } from "@/contexts/LocaleContext";
 import ConfirmBar from "@/components/voice/ConfirmBar";
 import VoiceButton from "@/components/voice/VoiceButton";
 import { say, stopSpeaking } from "@/components/voice/speak";
-import { spokenMessage, type SpokenPhrase } from "@/lib/spoken";
-import { QUICK_PRODUCTS } from "@/lib/constants";
+import { productSpokenValue, spokenMessage, type SpokenPhrase } from "@/lib/spoken";
 import { useVoiceCapture, VoiceCapture } from "@/components/voice/useVoiceCapture";
 
 const INTENT_ICONS: Record<AssistantReply["intention"], string> = {
@@ -45,6 +44,8 @@ export default function FarmerAssistant() {
   const [phrase, setPhrase] = useState("");
   const [error, setError] = useState("");
   const [caps, setCaps] = useState<SpeechCapabilities | null>(null);
+  // Début de la tâche (mesure du test terrain) : la publication commence quand on parle à l'assistant.
+  const startedAt = useRef(Date.now());
 
   useEffect(() => {
     let active = true;
@@ -65,12 +66,7 @@ export default function FarmerAssistant() {
     aiErrorText(err, messages, { locale, fallback: messages.assistantNotUnderstood, voice: true });
 
   /** Nom de produit : clip si c'est un produit courant connu, sinon texte libre (pas de clip). */
-  const productValue = (nom: string) => {
-    const known = QUICK_PRODUCTS.find(
-      (item) => [item.name, item.wolof].some((label) => label.toLowerCase() === nom.trim().toLowerCase())
-    );
-    return known ? { product: known.name, label: locale === "wo" ? known.wolof : known.name } : nom;
-  };
+  const productValue = (nom: string) => productSpokenValue(nom, locale);
 
   /** Phrase à afficher et à dire (clips wolof si enregistrés), toujours tirée de i18n.ts. */
   const describe = (answer: AssistantReply): SpokenPhrase => {
@@ -150,6 +146,7 @@ export default function FarmerAssistant() {
   });
 
   const begin = () => {
+    startedAt.current = Date.now();
     stopSpeaking();
     setReply(null);
     setPhrase("");
@@ -164,7 +161,7 @@ export default function FarmerAssistant() {
   const confirm = () => {
     if (!reply) return;
     if (reply.intention === "publier_produit") {
-      if (reply.produit) savePrefill(reply.produit);
+      if (reply.produit) savePrefill(reply.produit, { startedAt: startedAt.current, demo: reply.demo });
       router.push("/agriculteur/nouveau");
       return;
     }

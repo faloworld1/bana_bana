@@ -1,0 +1,72 @@
+/**
+ * Textes de l'espace équipe (/equipe). Outil interne, en français seulement :
+ * hors de i18n.ts pour ne pas imposer de traduction ni de clips wolof.
+ */
+export const STAFF = {
+  title: "Espace équipe",
+  link: "Équipe",
+  denied: "Cette page est réservée à l’équipe Bana-Bana.",
+  deniedHelp: "Un membre de l’équipe s’ajoute dans Supabase (voir README, « Espace équipe »).",
+  tabDrivers: "Livreurs",
+  tabProducts: "Annonces",
+  loading: "Chargement…",
+  loadFailed: "Chargement impossible. Vérifiez la connexion puis réessayez.",
+  retry: "Réessayer",
+  actionFailed: "L’action a échoué. Réessayez.",
+  noteRequired: "Indiquez un motif.",
+  // Livreurs
+  driversEmpty: "Aucun livreur inscrit.",
+  driversHelp:
+    "Appelez chaque nouveau livreur et vérifiez sa pièce d’identité et son véhicule avant de le valider. Un livreur non validé ne voit aucune mission.",
+  statusPending: "À vérifier",
+  statusValid: "Validé",
+  statusRefused: "Refusé",
+  noVehicle: "Véhicule non indiqué",
+  noPhone: "Pas de téléphone",
+  registered: "Inscrit le",
+  delivered: "livraisons terminées",
+  inProgress: "en cours",
+  validate: "Valider",
+  refuse: "Refuser",
+  refuseReason: "Motif du refus (visible par l’équipe)",
+  confirmRefuse: "Confirmer le refus",
+  cancel: "Annuler",
+  cancelMissions: "Annuler ses livraisons",
+  confirmCancelMissions:
+    "Ses livraisons en cours seront annulées et les acheteurs remboursés. Si la marchandise est déjà chargée, appelez-le d’abord pour la récupérer. Continuer ?",
+  cancelledMissions: (n: number) => `${n} livraison${n > 1 ? "s" : ""} annulée${n > 1 ? "s" : ""}.`,
+  refuseFirst: "Refusez d’abord ce livreur.",
+  stillDelivering: "Refusé, il garde ses livraisons déjà en route (il a la marchandise) : appelez-le, puis laissez-le finir ou annulez-les.",
+  selfIssue: "Vous êtes concerné par cette commande : un autre membre de l’équipe doit la traiter.",
+  issueAlreadyResolved: "Ce problème a déjà été traité.",
+  selfDecision: "Vous ne pouvez pas décider pour votre propre compte ou votre propre annonce.",
+  released: (n: number) => `${n} mission${n > 1 ? "s" : ""} remise${n > 1 ? "s" : ""} en libre.`,
+  // Annonces
+  productsEmpty: "Aucune annonce.",
+  productsHelp: "Masquez une annonce trompeuse, interdite ou en double. L’agriculteur voit qu’elle est masquée.",
+  hidden: "Masquée",
+  hide: "Masquer",
+  unhide: "Rétablir",
+  hideReason: "Motif court, en mots simples (montré à l’agriculteur, qui entend aussi un message vocal)",
+  confirmHide: "Confirmer le masquage",
+  by: "par",
+  // Commandes et litiges
+  tabOrders: "Commandes",
+  expireHelp:
+    "Annule et rembourse les commandes sans réponse du vendeur depuis 48 h et celles sans livreur depuis 72 h (stock rendu). Se lance aussi tout seul si la tâche planifiée est installée (README).",
+  expireNow: "Nettoyer maintenant",
+  expired: (pending: number, noDriver: number) =>
+    `${pending} commande${pending > 1 ? "s" : ""} sans réponse et ${noDriver} sans livreur annulée${pending + noDriver > 1 ? "s" : ""}.`,
+  issuesOpen: (n: number) => `Problèmes à traiter (${n})`,
+  issuesEmpty: "Aucun problème en attente.",
+  issueReasons: { qualite: "Qualité", quantite: "Quantité", autre: "Autre" } as Record<string, string>,
+  issueOpenLabel: "À traiter",
+  issueResolvedLabel: "Traité",
+  buyer: "Acheteur",
+  farmer: "Agriculteur",
+  driver: "Livreur",
+  resolve: "Marquer comme traité",
+  resolutionLabel: "Solution trouvée (visible par l’acheteur et l’agriculteur)",
+  confirmResolve: "Enregistrer",
+  vehicles: { tiak_tiak: "Tiak-tiak", voiture: "Voiture", camion: "Camion" } as Record<string, string>,
+} as const;

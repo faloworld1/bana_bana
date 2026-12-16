@@ -1,5 +1,9 @@
 import Link from "next/link";
 import Header from "@/components/Header";
+import type { Metadata } from "next";
+import { PAGE_META } from "@/lib/i18n";
+
+export const metadata: Metadata = { title: PAGE_META.offline.title, robots: { index: false } };
 
 export default function OfflinePage() {
   return (

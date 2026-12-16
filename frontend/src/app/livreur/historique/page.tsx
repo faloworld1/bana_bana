@@ -7,10 +7,13 @@ import DeliveryCard from "@/components/delivery/DeliveryCard";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Delivery } from "@/lib/types";
-import { FR } from "@/lib/i18n";
+import { getAppMessages } from "@/lib/i18n";
+import { useLocale } from "@/contexts/LocaleContext";
 
 export default function HistoriquePage() {
   const { profile } = useAuth();
+  const { locale } = useLocale();
+  const messages = getAppMessages(locale);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
 
   useEffect(() => {
@@ -34,10 +37,10 @@ export default function HistoriquePage() {
   return (
     <RequireAuth role="livreur">
       <div className="min-h-screen bg-gray-50 pb-20">
-        <RoleHeader title={FR.history} />
+        <RoleHeader title={messages.navHistory} />
         <main className="max-w-lg mx-auto px-4 py-4 space-y-3">
           {deliveries.length === 0 ? (
-            <p className="text-center py-12 text-gray-500">Aucune livraison terminée</p>
+            <p className="py-12 text-center text-lg text-gray-700">{messages.driverHistoryEmpty}</p>
           ) : (
             deliveries.map((d) => <DeliveryCard key={d.id} delivery={d} />)
           )}

@@ -86,6 +86,8 @@ export interface CreatedOrder {
   frais_livraison_xof: number;
   prix_total: number;
   distance_livraison_m: number;
+  /** Vrai si la distance est estimée (vol d'oiseau × détour) faute de clé Google Maps. */
+  distance_estimee?: boolean;
   paiement_statut: "non_paye";
   mode_paiement: "demo";
 }
@@ -277,6 +279,51 @@ export async function askAssistantVoice(
   form.append("langue", langue);
   form.append("ecran", ecran);
   const res = await apiFetch(`${API_URL}/api/ai/assistant/voix`, {
+    method: "POST",
+    headers: await aiAuthHeaders(),
+    body: form,
+  }, TIMEOUT.voice);
+  if (!res.ok) throw await apiError(res, "Assistant indisponible");
+  return res.json();
+}
+
+export type DriverIntent =
+  | "accepter_livraison"
+  | "colis_recupere"
+  | "je_suis_arrive"
+  | "saisir_code"
+  | "voir_missions"
+  | "aide"
+  | "inconnu";
+
+export interface DriverAssistantReply {
+  intention: DriverIntent;
+  confiance: number;
+  /** 4 chiffres pour saisir_code ; à vérifier par le livreur avant envoi. */
+  code: string | null;
+  besoin_confirmation: boolean;
+  texte_compris: string;
+  langue: Locale;
+  demo: boolean;
+}
+
+/** Assistant du livreur : phrase déjà transcrite. */
+export async function askDriverAssistantText(texte: string, langue: Locale): Promise<DriverAssistantReply> {
+  const res = await apiFetch(`${API_URL}/api/ai/livreur/assistant/texte`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(await aiAuthHeaders()) },
+    body: JSON.stringify({ texte, langue }),
+  }, TIMEOUT.ai);
+  if (!res.ok) throw await apiError(res, "Assistant indisponible");
+  return res.json();
+}
+
+/** Assistant du livreur : audio court, transcrit puis compris par le serveur. */
+export async function askDriverAssistantVoice(blob: Blob, langue: Locale): Promise<DriverAssistantReply> {
+  const form = new FormData();
+  form.append("file", blob, "voix");
+  form.append("langue", langue);
+  const res = await apiFetch(`${API_URL}/api/ai/livreur/assistant/voix`, {
     method: "POST",
     headers: await aiAuthHeaders(),
     body: form,
