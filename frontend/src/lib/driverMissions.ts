@@ -39,6 +39,7 @@ export type DriverErrorKey =
   | "vehicleMissing"
   | "vehicleTooSmall"
   | "driverTooManyMissions"
+  | "driverPendingText"
   | "driverMissionTaken"
   | "driverActionFailed";
 
@@ -47,6 +48,7 @@ export function rpcErrorKey(error: { message?: string; hint?: string | null }): 
   if (error.hint === "vehicle_missing") return "vehicleMissing";
   if (error.hint === "vehicle_too_small") return "vehicleTooSmall";
   if (error.hint === "too_many_missions") return "driverTooManyMissions";
+  if (error.hint === "driver_not_verified") return "driverPendingText";
   if (error.message?.includes("plus disponible")) return "driverMissionTaken";
   return "driverActionFailed";
 }

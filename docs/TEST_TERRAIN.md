@@ -10,7 +10,7 @@ But : vérifier sur de vrais téléphones, en 3G, avec 5 à 10 agriculteurs et 2
 
 ## 1. Avant le test (bloquant)
 
-- [ ] Migrations appliquées sur la base de test, dans l'ordre : `20261107190000` (base existante), `20261107191000`, `20261210120000`, `20261210150000`, `20261210170000`, `20261210180000`.
+- [ ] Migrations appliquées sur la base de test, dans l'ordre : `20261107190000` (base existante), `20261107191000`, `20261210120000`, `20261210150000`, `20261210170000`, `20261210180000`, `20261215130000`, `20261215140000`, `20261216090000` ; livreurs du test validés dans `/equipe`.
 - [ ] Une base **de test** distincte de la production, avec quelques acheteurs fictifs (comptes créés par l'équipe) et des produits réels de la zone.
 - [ ] Frontend de test construit avec `NEXT_PUBLIC_FIELD_TEST=1` (Vercel : environnement Preview). Jamais en production.
 - [ ] Chaque participant inscrit après son accord, sinon ses mesures sont refusées par la base :
@@ -18,8 +18,11 @@ But : vérifier sur de vrais téléphones, en 3G, avec 5 à 10 agriculteurs et 2
 - [ ] Backend (Render) : `GOOGLE_GEMINI_API_KEY`, `GEMINI_MODEL`, `ASR_PROVIDER_FR`, `ASR_PROVIDER_WO`, `AI_RATE_LIMIT_PER_HOUR` renseignés dans le tableau de bord Render. `GET /api/speech/capabilities` dit seulement quelles langues ont une transcription (`{fr, wo}`) ; vérifier le reste par une publication d'essai (pas de bandeau « démo »).
 - [ ] Wolof en entrée : décision prise avec `backend/scripts/benchmark_asr.py` sur de vrais enregistrements. Si aucun fournisseur n'est assez bon, le test se fait **sans micro en wolof** (boutons et images seulement) : c'est aussi un résultat.
 - [ ] Textes wolof de `frontend/src/lib/i18n.ts` relus par un locuteur natif (liste prioritaire dans la PR de la phase 5), puis clips enregistrés avec `/voix-wolof` et `npm run audio:manifest`.
+- [ ] En priorité, les phrases des alertes et des écrans d'attente, sans lesquelles un non-lecteur n'a qu'un bip : `farmerNewOrder`, `driverNewMission`, `farmerProductHidden`, `farmerOrderHiddenError`, `driverPendingText`, `driverRefusedText`, `alertsEnableHelp`.
+- [ ] `NEXT_PUBLIC_SUPPORT_PHONE` renseigné (numéro de l'équipe pendant le test) : boutons 📞 sur l'écran du livreur refusé et sur une annonce masquée.
 - [ ] Seuils de poids des véhicules validés (tiak-tiak ≤ 50 kg, voiture ≤ 500 kg).
 - [ ] Chaque téléphone : application installée (PWA « Ajouter à l'écran d'accueil »), micro et position autorisés, langue choisie.
+- [ ] Alertes, sur chaque téléphone : toucher 📳 « Activer les alertes » et accepter ; si 🔇 s'affiche, le toucher. Puis une commande d'essai (agriculteur) ou une mission d'essai (livreur) : son, vibration, bandeau et phrase ; recommencer application en arrière-plan (notification, toucher qui ramène à la bonne page). Rappeler aux participants de **laisser Bana-Bana ouvert** : téléphone en veille ou application fermée, aucune alerte n'arrive.
 
 ## 2. Consentement
 

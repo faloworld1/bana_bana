@@ -10,6 +10,8 @@ import { useLocale } from "@/contexts/LocaleContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import Logo from "@/components/ui/Logo";
+import { useIsStaff } from "@/lib/staff";
+import { STAFF } from "@/lib/staffMessages";
 import { speak, stopSpeaking, useCanSpeak } from "@/components/voice/speak";
 
 interface NavItem {
@@ -129,12 +131,18 @@ export function RoleHeader({
   wide?: boolean;
 }) {
   const { profile } = useAuth();
+  const isStaff = useIsStaff();
   const width = wide ? "max-w-6xl" : "max-w-lg";
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white">
       <div className={`mx-auto flex ${width} items-center justify-between gap-3 px-4 py-2`}>
         <Logo href={profile ? `/${profile.role}` : "/"} />
         <div className="flex items-center gap-2">
+          {isStaff && (
+            <Link href="/equipe" className="inline-flex min-h-12 items-center rounded-full px-3 text-sm font-semibold hover:bg-surface">
+              {STAFF.link}
+            </Link>
+          )}
           <LanguageSwitcher />
           {profile && (
             <span

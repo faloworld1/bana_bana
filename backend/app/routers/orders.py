@@ -1,3 +1,4 @@
+import math
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Annotated
 from uuid import UUID
@@ -12,6 +13,10 @@ from app.config import settings
 router = APIRouter()
 bearer = HTTPBearer(auto_error=False)
 GOOGLE_ROUTES_URL = "https://routes.googleapis.com/directions/v2:computeRoutes"
+EARTH_RADIUS_M = 6_371_000
+# Une route est plus longue que la ligne droite : coefficient de détour moyen.
+ROAD_DETOUR_FACTOR = 1.35
+MAX_DELIVERY_DISTANCE_M = 1_000_000
 
 
 class DeliveryLocation(BaseModel):
@@ -147,15 +152,43 @@ async def _service_rpc(function: str, body: dict):
     )
 
 
+def _estimated_road_distance_meters(
+    origin: DeliveryLocation,
+    destination: DeliveryLocation,
+) -> int:
+    """Distance routière estimée sans service extérieur : vol d'oiseau × coefficient de détour."""
+    lat1, lat2 = math.radians(origin.latitude), math.radians(destination.latitude)
+    d_lat = lat2 - lat1
+    d_lon = math.radians(destination.longitude - origin.longitude)
+    a = math.sin(d_lat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(d_lon / 2) ** 2
+    straight = 2 * EARTH_RADIUS_M * math.asin(min(1.0, math.sqrt(a)))
+    return max(1, round(straight * ROAD_DETOUR_FACTOR))
+
+
+async def _delivery_distance(
+    origin: DeliveryLocation,
+    destination: DeliveryLocation,
+) -> tuple[int, bool]:
+    """Distance de livraison en mètres, et True si elle est estimée (pas de clé Google Maps)."""
+    if settings.google_maps_api_key:
+        distance = await _route_distance_meters(origin, destination)
+        estimated = False
+    else:
+        distance = _estimated_road_distance_meters(origin, destination)
+        estimated = True
+    if distance > MAX_DELIVERY_DISTANCE_M:
+        raise HTTPException(
+            status_code=422,
+            detail="L’adresse de livraison est trop loin du vendeur.",
+        )
+    return distance, estimated
+
+
 async def _route_distance_meters(
     origin: DeliveryLocation,
     destination: DeliveryLocation,
 ) -> int:
-    if not settings.google_maps_api_key:
-        raise HTTPException(
-            status_code=503,
-            detail="Le calcul de livraison nécessite une clé Google Maps côté serveur.",
-        )
+    """Distance routière par Google Routes (seulement si GOOGLE_MAPS_API_KEY est configurée)."""
 
     try:
         async with httpx.AsyncClient(timeout=12) as client:
@@ -249,6 +282,12 @@ async def place_order(
     product = products[0]
     if product.get("statut") != "disponible":
         raise HTTPException(status_code=409, detail="Ce produit n’est plus disponible.")
+    # Annonce masquée par l'équipe (modération) : plus de nouvelle commande.
+    if await _service_rows(
+        "product_moderation",
+        {"product_id": f"eq.{request.product_id}", "select": "product_id"},
+    ):
+        raise HTTPException(status_code=409, detail="Ce produit n’est plus disponible.")
     try:
         available_quantity = Decimal(str(product["quantite"]))
     except (KeyError, ValueError):
@@ -279,7 +318,7 @@ async def place_order(
             detail="La position GPS du vendeur est invalide; demandez-lui de la mettre à jour.",
         ) from None
 
-    distance_meters = await _route_distance_meters(
+    distance_meters, distance_estimated = await _delivery_distance(
         origin,
         request.delivery_location,
     )
@@ -300,7 +339,11 @@ async def place_order(
     )
     if not isinstance(created, dict) or not created.get("id"):
         raise HTTPException(status_code=502, detail="Réponse invalide lors de la création.")
-    return {**created, "mode_paiement": settings.payment_mode}
+    return {
+        **created,
+        "distance_estimee": distance_estimated,
+        "mode_paiement": settings.payment_mode,
+    }
 
 
 @router.post("/payments/simulate")

@@ -1,0 +1,12 @@
+{
+  "name": "bana-bana-db-tests",
+  "private": true,
+  "type": "module",
+  "description": "Scénarios SQL (RLS, fonctions) sur un Postgres en mémoire (PGlite), sans Supabase ni Docker.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3"
+  }
+}

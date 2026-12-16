@@ -9,12 +9,22 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLocale } from "@/contexts/LocaleContext";
 import ConfirmBar from "@/components/voice/ConfirmBar";
 import NumberStepper from "@/components/farmer/NumberStepper";
+import SayButton from "@/components/voice/SayButton";
+import CallTeamButton from "@/components/CallTeamButton";
+
+/** Annonce avec son éventuel masquage par l'équipe (une ligne au plus). */
+type FarmerProduct = Product & { moderation?: { motif: string } | { motif: string }[] | null };
+
+function hiddenReason(product: FarmerProduct): string | null {
+  const m = Array.isArray(product.moderation) ? product.moderation[0] : product.moderation;
+  return m?.motif ?? null;
+}
 
 export default function FarmerProductList() {
   const { profile } = useAuth();
   const { locale } = useLocale();
   const messages = getAppMessages(locale);
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<FarmerProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<{ id: string; quantite: string } | null>(null);
   const [error, setError] = useState("");
@@ -24,10 +34,10 @@ export default function FarmerProductList() {
     const supabase = createClient();
     const { data } = await supabase
       .from("products")
-      .select("*")
+      .select("*, moderation:product_moderation(motif)")
       .eq("user_id", profile.id)
       .order("created_at", { ascending: false });
-    setProducts((data as Product[]) || []);
+    setProducts((data as FarmerProduct[]) || []);
     setLoading(false);
   };
 
@@ -95,6 +105,18 @@ export default function FarmerProductList() {
               {p.prix_kg} CFA/kg · {p.quantite} kg
             </p>
             <p className="text-xs text-gray-500">{p.commune || p.localisation}</p>
+            {hiddenReason(p) && (
+              <div role="status" className="mt-1 flex items-center gap-2 rounded-lg bg-red-50 px-2 py-1 text-red-700">
+                <span aria-hidden="true" className="text-3xl">🚫</span>
+                <p className="flex-1 text-base font-semibold">
+                  {messages.farmerProductHidden}
+                  {/* Motif écrit par l'équipe, en français : l'essentiel est dans le message à écouter. */}
+                  <span className="block font-normal">« {hiddenReason(p)} »</span>
+                </p>
+                <SayButton textKey="farmerProductHidden" />
+                <CallTeamButton />
+              </div>
+            )}
             {editing?.id === p.id ? (
               <div className="mt-2 space-y-2">
                 <p className="text-2xl font-bold">{editing.quantite || 0} kg</p>

@@ -6,6 +6,7 @@ test("erreurs SQL du livreur → message simple", () => {
   assert.equal(rpcErrorKey({ hint: "vehicle_missing", message: "x" }), "vehicleMissing");
   assert.equal(rpcErrorKey({ hint: "vehicle_too_small" }), "vehicleTooSmall");
   assert.equal(rpcErrorKey({ hint: "too_many_missions" }), "driverTooManyMissions");
+  assert.equal(rpcErrorKey({ hint: "driver_not_verified" }), "driverPendingText");
   assert.equal(rpcErrorKey({ message: "Cette mission n’est plus disponible" }), "driverMissionTaken");
   assert.equal(rpcErrorKey({ message: "permission denied for table orders" }), "driverActionFailed");
 });

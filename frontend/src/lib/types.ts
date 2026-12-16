@@ -56,8 +56,19 @@ export interface Order {
   adresse_livraison?: string | null;
   notes?: string | null;
   created_at?: string;
+  updated_at?: string;
   product?: Product;
   acheteur?: User;
+}
+
+/** Problème signalé par l’acheteur après livraison (migration 20261215140000). */
+export interface OrderIssue {
+  order_id: string;
+  motif: "qualite" | "quantite" | "autre";
+  description?: string | null;
+  statut: "ouvert" | "resolu";
+  resolution?: string | null;
+  created_at?: string;
 }
 
 export interface Delivery {

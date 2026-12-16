@@ -3,6 +3,9 @@ import unittest
 from unittest.mock import patch
 from uuid import UUID
 
+from decimal import Decimal
+
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -24,6 +27,8 @@ class OrderRouteTests(unittest.TestCase):
         self.original_route = orders._route_distance_meters
         self.original_rpc = orders._service_rpc
         self.original_payment_mode = settings.payment_mode
+        self.original_maps_key = settings.google_maps_api_key
+        settings.google_maps_api_key = ""
         app.dependency_overrides[orders._authenticated_user] = self.authenticated_buyer
         settings.payment_mode = "demo"
 
@@ -34,6 +39,7 @@ class OrderRouteTests(unittest.TestCase):
         orders._route_distance_meters = self.original_route
         orders._service_rpc = self.original_rpc
         settings.payment_mode = self.original_payment_mode
+        settings.google_maps_api_key = self.original_maps_key
 
     async def authenticated_buyer(self):
         return BUYER_ID
@@ -84,11 +90,97 @@ class OrderRouteTests(unittest.TestCase):
         orders._service_rows = service_rows
         orders._route_distance_meters = route
         orders._service_rpc = rpc
+        settings.google_maps_api_key = "test-key"
         response = self.client.post("/api/v1/orders", json=self.order_payload())
 
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json()["frais_livraison_xof"], 1850)
         self.assertEqual(response.json()["mode_paiement"], "demo")
+        self.assertFalse(response.json()["distance_estimee"])
+
+    def test_order_without_maps_key_uses_local_estimate(self):
+        async def service_rows(table, params):
+            if table == "users":
+                return [{"id": str(BUYER_ID), "role": "acheteur"}]
+            if table == "products":
+                return [{"id": str(PRODUCT_ID), "user_id": "farmer-id", "quantite": 100, "statut": "disponible"}]
+            if table == "farmer_locations":
+                return [{"latitude": 14.6, "longitude": -17.5}]
+            return []
+
+        async def google_route(origin, destination):
+            raise AssertionError("Google Maps ne doit pas être appelé sans clé")
+
+        sent = {}
+
+        async def rpc(function, body):
+            sent.update(body)
+            return {"id": str(ORDER_ID), "distance_livraison_m": body["p_distance_meters"]}
+
+        orders._service_rows = service_rows
+        orders._route_distance_meters = google_route
+        orders._service_rpc = rpc
+        response = self.client.post("/api/v1/orders", json=self.order_payload())
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertTrue(response.json()["distance_estimee"])
+        expected = orders._estimated_road_distance_meters(
+            DeliveryLocation(latitude=14.6, longitude=-17.5),
+            DeliveryLocation(latitude=14.7, longitude=-17.4),
+        )
+        self.assertEqual(sent["p_distance_meters"], expected)
+        self.assertEqual(sent["p_delivery_fee_xof"], orders._delivery_fee_xof(expected, Decimal("10")))
+
+    def test_hidden_product_cannot_be_ordered(self):
+        async def service_rows(table, params):
+            if table == "users":
+                return [{"id": str(BUYER_ID), "role": "acheteur"}]
+            if table == "products":
+                return [{"id": str(PRODUCT_ID), "user_id": "farmer-id", "quantite": 100, "statut": "disponible"}]
+            if table == "product_moderation":
+                self.assertEqual(params["product_id"], f"eq.{PRODUCT_ID}")
+                return [{"product_id": str(PRODUCT_ID)}]
+            raise AssertionError(f"lecture inattendue : {table}")
+
+        orders._service_rows = service_rows
+        response = self.client.post("/api/v1/orders", json=self.order_payload())
+        self.assertEqual(response.status_code, 409)
+
+    def test_estimate_is_straight_line_times_detour(self):
+        # Dakar (Plateau) → Rufisque : environ 18,5 km à vol d’oiseau.
+        distance = orders._estimated_road_distance_meters(
+            DeliveryLocation(latitude=14.6708, longitude=-17.4381),
+            DeliveryLocation(latitude=14.7156, longitude=-17.2731),
+        )
+        self.assertAlmostEqual(distance / orders.ROAD_DETOUR_FACTOR, 18_500, delta=500)
+        same = DeliveryLocation(latitude=14.7, longitude=-17.4)
+        self.assertEqual(orders._estimated_road_distance_meters(same, same), 1)
+
+    def test_too_far_delivery_is_refused(self):
+        with self.assertRaises(HTTPException) as ctx:
+            asyncio.run(
+                orders._delivery_distance(
+                    DeliveryLocation(latitude=14.7, longitude=-17.4),
+                    DeliveryLocation(latitude=48.85, longitude=2.35),
+                )
+            )
+        self.assertEqual(ctx.exception.status_code, 422)
+
+    def test_too_far_delivery_is_refused_with_google_routes(self):
+        settings.google_maps_api_key = "test-key"
+
+        async def google_route(origin, destination):
+            return 1_500_000
+
+        orders._route_distance_meters = google_route
+        with self.assertRaises(HTTPException) as ctx:
+            asyncio.run(
+                orders._delivery_distance(
+                    DeliveryLocation(latitude=14.7, longitude=-17.4),
+                    DeliveryLocation(latitude=16.0, longitude=-16.5),
+                )
+            )
+        self.assertEqual(ctx.exception.status_code, 422)
 
     def test_order_requires_farmer_gps(self):
         async def service_rows(table, params):

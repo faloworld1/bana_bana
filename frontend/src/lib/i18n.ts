@@ -141,9 +141,21 @@ export interface AppMessages {
   noPendingOrders: string;
   driverMissions: string;
   driverTooManyMissions: string;
+  driverPendingTitle: string;
+  driverPendingText: string;
+  driverRefusedText: string;
+  farmerProductHidden: string;
   driverMissionSay: string;
   driverMissionSayNoFee: string;
   driverListen: string;
+  listen: string;
+  farmerNewOrder: string;
+  driverNewMission: string;
+  alertsEnable: string;
+  alertsEnableHelp: string;
+  alertsSoundOff: string;
+  farmerOrderHiddenError: string;
+  callTeam: string;
   driverCallFarmer: string;
   driverCallBuyer: string;
   driverNoPhone: string;
@@ -285,7 +297,7 @@ export const APP_MESSAGES: Record<Locale, AppMessages> = {
     location: "Commune",
     captureGps: "Enregistrer la position GPS",
     gpsCaptured: "Position GPS enregistrée",
-    gpsHint: "La position sert à calculer la livraison. Aucune adresse texte n’est envoyée à Google.",
+    gpsHint: "La position sert à calculer les frais de livraison et à guider le livreur.",
     gpsUnavailable: "Position GPS indisponible. Autorisez la localisation et réessayez.",
     demoWallet: "Portefeuille (simulation)",
     walletBalance: "Solde disponible",
@@ -359,9 +371,21 @@ export const APP_MESSAGES: Record<Locale, AppMessages> = {
     noPendingOrders: "Aucune commande en attente.",
     driverMissions: "Mes missions",
     driverTooManyMissions: "Terminez d’abord vos missions en cours (3 au plus).",
+    driverPendingTitle: "Compte en vérification",
+    driverPendingText: "L’équipe Bana-Bana va vous appeler pour vérifier votre identité. Ensuite, vous verrez les missions.",
+    driverRefusedText: "Votre compte livreur n’a pas été validé. Appelez l’équipe Bana-Bana.",
+    farmerProductHidden: "Masquée par l’équipe : les acheteurs ne la voient plus.",
     driverMissionSay: "{nom} : {poids} kg. Livraison payée {frais}.",
     driverMissionSayNoFee: "{nom} : {poids} kg.",
     driverListen: "Écouter la mission",
+    listen: "Écouter",
+    farmerNewOrder: "Nouvelle commande ! Acceptez-la ou refusez-la.",
+    driverNewMission: "Nouvelle mission disponible.",
+    alertsEnable: "Activer les alertes",
+    alertsEnableHelp: "Laissez Bana-Bana ouvert pour être prévenu.",
+    alertsSoundOff: "Touchez ici pour entendre les alertes",
+    farmerOrderHiddenError: "Impossible d’accepter : l’équipe a masqué cette annonce. Appelez l’équipe.",
+    callTeam: "Appeler l’équipe",
     driverCallFarmer: "Appeler l’agriculteur",
     driverCallBuyer: "Appeler le client",
     driverNoPhone: "Pas de numéro de téléphone.",
@@ -501,7 +525,7 @@ export const APP_MESSAGES: Record<Locale, AppMessages> = {
     location: "Dëkk",
     captureGps: "Bind sa GPS",
     gpsCaptured: "GPS bi bind nañu ko",
-    gpsHint: "GPS bi dafay jariñ ci yónne. Duñu yónnee adresse text Google.",
+    gpsHint: "GPS bi dafay jariñ ngir xam njëgu yobbu bi, ak won yobbukat bi yoon wi.",
     gpsUnavailable: "GPS bi amul. Mayal localisation te nga jéemaat.",
     demoWallet: "Portefeuille ci defar",
     walletBalance: "Xaalis bi nekk",
@@ -575,9 +599,21 @@ export const APP_MESSAGES: Record<Locale, AppMessages> = {
     noPendingOrders: "Amul commande bu bees.",
     driverMissions: "Sama liggéey yi",
     driverTooManyMissions: "Jeexal bala noppi sa liggéey yi nekk ci yoon wi (3 rekk).",
+    driverPendingTitle: "Ñungi saytu sa compte",
+    driverPendingText: "Kurélu Bana-Bana dina la woo ngir saytu ki nga doon. Su ñu noppee, dinga gis liggéey yi.",
+    driverRefusedText: "Nanguwuñu sa compte yobbukat. Wool kurélu Bana-Bana.",
+    farmerProductHidden: "Kurél bi nëbb na ko : jëndkat yi gisatuñu ko.",
     driverMissionSay: "{nom} : {poids} kilo. Yobbu bi, {frais}.",
     driverMissionSayNoFee: "{nom} : {poids} kilo.",
     driverListen: "Déglu liggéey bi",
+    listen: "Déglu",
+    farmerNewOrder: "Am nga commande bu bees ! Nangu ko walla bañ ko.",
+    driverNewMission: "Am na liggéey bu bees.",
+    alertsEnable: "Ubbil yégle yi",
+    alertsEnableHelp: "Bayil Bana-Bana mu ubbeeku ngir ñu yégal la.",
+    alertsSoundOff: "Laalal fii ngir dégg yégle yi",
+    farmerOrderHiddenError: "Mënuloo ko nangu : kurél bi nëbb na yëf bi. Wool kurél bi.",
+    callTeam: "Woo kurél bi",
     driverCallFarmer: "Woo beykat bi",
     driverCallBuyer: "Woo kiliyaan bi",
     driverNoPhone: "Amul nimero telefon.",
@@ -739,6 +775,17 @@ export const FR = {
   password: "Mot de passe",
   name: "Nom complet",
   phone: "Téléphone",
+  phoneHelp: "Numéro sénégalais : l’équipe, le livreur et le paiement l’utilisent.",
+  phoneInvalid: "Numéro sénégalais attendu, par exemple 77 123 45 67.",
+  registerFailed: "Inscription impossible. Vérifiez le numéro de téléphone puis réessayez.",
+  buyerOrderAlert: {
+    confirmee: "{produit} : commande confirmée par le vendeur.",
+    en_livraison: "{produit} : le livreur est en route.",
+    livree: "{produit} : commande livrée.",
+    annulee: "{produit} : commande annulée.",
+  } as Record<string, string>,
+  seeMyOrders: "Voir mes commandes",
+  close: "Fermer",
   commune: "Commune",
   allCategories: "Toutes catégories",
   allRegions: "Toutes régions",
@@ -753,6 +800,33 @@ export const FR = {
   inDelivery: "En livraison",
   delivered: "Livrée",
   cancelled: "Annulée",
+  noOrders: "Aucune commande pour l’instant.",
+  browseProducts: "Voir les produits",
+  ordersLoadFailed: "Chargement impossible. Vérifiez la connexion puis réessayez.",
+  retry: "Réessayer",
+  orderSeller: "Vendeur",
+  orderProducts: "Produits",
+  orderDelivery: "Livraison",
+  orderPendingDelay: "Le vendeur a 48 h pour confirmer ; sinon la commande est annulée et remboursée.",
+  orderConfirmedDelay: "Si aucun livreur ne la prend sous 72 h, elle est annulée et remboursée.",
+  cancelOrder: "Annuler la commande",
+  cancelOrderConfirm: "Oui, annuler",
+  keepOrder: "Garder",
+  cancelOrderQuestion: "Annuler cette commande ? Le paiement vous est rendu.",
+  orderCancelled: "Commande annulée.",
+  notCancellable: "Le vendeur a déjà confirmé : la commande ne peut plus être annulée.",
+  reportIssue: "Signaler un problème",
+  issueReasonLabel: "Quel problème ?",
+  issueReasons: { qualite: "Qualité", quantite: "Quantité", autre: "Autre" } as Record<string, string>,
+  issueDescription: "Précisez (facultatif)",
+  issueSend: "Envoyer",
+  issueSent: "Problème signalé. L’équipe Bana-Bana vous appelle.",
+  issueOpen: "Problème signalé : l’équipe Bana-Bana vous appelle.",
+  issueResolved: "Problème traité",
+  issueWindow: "Possible pendant 72 h après la livraison.",
+  issueTooLate: "Le délai de 72 h après la livraison est dépassé.",
+  issueAlready: "Un problème est déjà signalé pour cette commande.",
+  actionFailed: "L’action a échoué. Réessayez.",
 } as const;
 
 /**

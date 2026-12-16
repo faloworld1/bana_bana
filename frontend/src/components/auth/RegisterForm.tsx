@@ -7,6 +7,8 @@ import { afterAuthPath, withReturnPath } from "@/lib/returnPath";
 import { useAuth } from "@/contexts/AuthContext";
 import { REGIONS_SENEGAL } from "@/lib/constants";
 import { FR } from "@/lib/i18n";
+import { normalizeSenegalPhone } from "@/lib/phone";
+import { isDatabaseSignupError } from "@/lib/orderErrors";
 import { UserRole } from "@/lib/types";
 
 export default function RegisterForm() {
@@ -29,11 +31,18 @@ export default function RegisterForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Même règle qu'en base (users_normalize_phone) : on envoie le numéro au format +221.
+    const telephone = normalizeSenegalPhone(form.telephone);
+    if (!telephone) {
+      setError(FR.phoneInvalid);
+      return;
+    }
     setLoading(true);
     setError("");
-    const { error: err } = await signUp(form);
+    const { error: err } = await signUp({ ...form, telephone });
     if (err) {
-      setError(err);
+      // La base refuse (numéro, profil) : message simple plutôt que l'erreur anglaise de Supabase.
+      setError(isDatabaseSignupError(err) ? FR.registerFailed : err);
       setLoading(false);
       return;
     }
@@ -107,11 +116,16 @@ export default function RegisterForm() {
         <label className="block text-sm font-medium text-gray-700 mb-1">{FR.phone}</label>
         <input
           type="tel"
+          required
+          inputMode="tel"
+          autoComplete="tel"
+          aria-describedby="phone-help"
           value={form.telephone}
           onChange={(e) => update("telephone", e.target.value)}
           className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-bana-green outline-none"
-          placeholder="+221 77 000 00 00"
+          placeholder="77 000 00 00"
         />
+        <p id="phone-help" className="mt-1 text-xs text-gray-500">{FR.phoneHelp}</p>
       </div>
 
       <div>

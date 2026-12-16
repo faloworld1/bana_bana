@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/acheteur", "/agriculteur", "/livreur", "/voix-wolof", "/offline"],
+      disallow: ["/acheteur", "/agriculteur", "/livreur", "/equipe", "/voix-wolof", "/offline"],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };

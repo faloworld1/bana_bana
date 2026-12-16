@@ -130,7 +130,8 @@ export default function ProduitPage({ params }: { params: { id: string } }) {
                 <p>Produits : {createdOrder.montant_produits.toLocaleString()} CFA</p>
                 <p>
                   Livraison : {createdOrder.frais_livraison_xof.toLocaleString()} CFA
-                  {" "}({(createdOrder.distance_livraison_m / 1000).toFixed(1)} km)
+                  {" "}({createdOrder.distance_estimee ? "environ " : ""}
+                  {(createdOrder.distance_livraison_m / 1000).toFixed(1)} km)
                 </p>
                 <p className="text-lg font-bold">
                   Total : {createdOrder.prix_total.toLocaleString()} CFA

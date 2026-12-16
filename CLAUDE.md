@@ -32,6 +32,11 @@ npm run lint
 npm run build
 npm test            # node --test (src/**/*.test.mts, Node ≥ 22.18)
 npm run audio:manifest  # après ajout de clips wolof
+
+# Base de données (scénarios SQL sur Postgres en mémoire, sans Supabase ni Docker)
+cd supabase/tests
+npm install
+npm test
 ```
 
 ## Règles du projet
@@ -42,7 +47,7 @@ npm run audio:manifest  # après ajout de clips wolof
 4. **Sécurité en base, pas dans l'interface.** Commandes, stock, livraisons, OTP et portefeuille passent par des fonctions SQL transactionnelles ou par l'API. `RequireAuth` et `middleware.ts` ne sont qu'un confort d'interface.
 5. **IA honnête.** Une route IA ne renvoie jamais une fausse réussite : sans clé, c'est un mode démo explicite (`demo: true`) ; en cas de panne, une erreur 502/503 claire. Le modèle utilisé se configure par variable d'environnement. Valider la sortie du modèle avec Pydantic.
 6. **Secrets** uniquement dans `backend/.env` (non suivi). Jamais de clé serveur dans `NEXT_PUBLIC_*`.
-7. **Tests** : toute nouvelle route ou règle métier a un test dans `backend/tests/` avec fournisseurs simulés.
+7. **Tests** : toute nouvelle route ou règle métier a un test dans `backend/tests/` avec fournisseurs simulés ; toute nouvelle migration a ses scénarios dans `supabase/tests/` (droits, fonctions SQL).
 
 ## Points connus
 
@@ -57,6 +62,11 @@ npm run audio:manifest  # après ajout de clips wolof
 - Prix indicatif : `backend/app/routers/market.py` calcule médiane et fourchette sur les annonces de la plateforme (au moins 3) ; jamais un prix donné par l'IA.
 - Prix en wolof : on compte souvent en **dërëm** (1 dërëm = 5 francs CFA). Toute extraction ou relecture de prix doit en tenir compte.
 - Véhicule du livreur : table `driver_vehicles` (type `tiak_tiak` / `voiture` / `camion`, charge en kg) ; `accept_delivery` refuse une mission plus lourde que la charge. `deliveries.vehicule_requis` est déduit du poids (≤ 50 kg tiak-tiak, ≤ 500 kg voiture, au-delà camion). Les missions libres se lisent par la fonction `available_missions()` (sans GPS ni acheteur) ; un livreur ne lit la commande que de ses propres missions. Assistant livreur : `routers/driver_assistant.py` + `components/delivery/DriverAssistant.tsx`.
+- Espace équipe `/equipe` (migration `20261215130000`) : membres dans la table `staff` (ajout en SQL seulement, `is_staff()`), livreurs validés dans `driver_verifications` (sans validation : aucune mission, déclencheur `deliveries_verified_driver`), annonces masquées dans `product_moderation` (politique `can_see_product`). Textes de l'équipe en français dans `lib/staffMessages.ts`.
+- Livraison : sans `GOOGLE_MAPS_API_KEY`, distance estimée sur le serveur (vol d'oiseau × 1,35). Paiement réel en pause (PayDunya prévu) ; brouillon dans `supabase/brouillons/` (écrit pour Wave, à adapter), à ne pas exécuter.
+- Fonctions d'aide des politiques (`can_see_product`, `product_is_hidden`, `driver_is_verified`, `i_am_verified_driver`) dans le schéma `private`, non exposé en RPC. Une annonce masquée ne peut être ni commandée ni confirmée (déclencheur `orders_block_hidden_product`), ni supprimée (politique DELETE de `products`). Refuser un livreur rend ses missions acceptées ; ses livraisons en route restent à lui jusqu'à `staff_cancel_driver_missions` (annulation et remboursement, réservé aux livreurs refusés). Un membre de l'équipe ne décide jamais pour lui-même (`self_decision`).
+- Cycle de vie des commandes (migration `20261215140000`) : `cancel_order` (acheteur, avant confirmation), `expire_stale_orders()` (48 h sans réponse, 72 h sans livreur ; pg_cron ou bouton de l'équipe), litiges `order_issues` / `report_order_issue` (72 h après livraison). Téléphones normalisés en +221 en base (`users_normalize_phone`) et dans `lib/phone.ts`.
+- Alertes dans l'application (migration `20261216090000`, commandes dans Realtime) : `lib/alerts.ts` (quoi signaler, testé), `components/alerts/` (son généré, vibration, notification si l'app est en arrière-plan, bouton 🔔), `lib/useLiveTable.ts`, clic sur une notification dans `frontend/worker/index.js`. Rien n'arrive si le téléphone a fermé l'application : il faudrait des notifications push (en pause). Noms de canaux Realtime par `lib/liveChannel.ts` (jamais `Date.now()` : deux abonnements dans la même milliseconde plantent la page) ; un seul abonnement orders côté acheteur (`BuyerOrderAlerts`, événement `bana:orders-changed`). Numéro d'assistance public : `NEXT_PUBLIC_SUPPORT_PHONE` (`components/CallTeamButton.tsx`).
 
 ## Outils Claude du projet
 

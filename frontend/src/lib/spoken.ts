@@ -53,6 +53,13 @@ export const SPOKEN_KEYS = [
   "driverMissionSay",
   "driverMissionSayNoFee",
   "driverTooManyMissions",
+  "driverPendingText",
+  "driverRefusedText",
+  "farmerProductHidden",
+  "farmerNewOrder",
+  "driverNewMission",
+  "alertsEnableHelp",
+  "farmerOrderHiddenError",
 ] as const satisfies readonly (keyof AppMessages)[];
 
 export type SpokenKey = (typeof SPOKEN_KEYS)[number];

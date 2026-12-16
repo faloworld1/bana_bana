@@ -86,6 +86,8 @@ export interface CreatedOrder {
   frais_livraison_xof: number;
   prix_total: number;
   distance_livraison_m: number;
+  /** Vrai si la distance est estimée (vol d'oiseau × détour) faute de clé Google Maps. */
+  distance_estimee?: boolean;
   paiement_statut: "non_paye";
   mode_paiement: "demo";
 }
